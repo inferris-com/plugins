@@ -1,6 +1,7 @@
 plugins {
     id("java")
     id("org.openapi.generator") version "7.23.0"
+    id("com.gradleup.shadow") version "9.4.3"
 }
 
 group = "com.inferris"

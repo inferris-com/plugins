@@ -1,7 +1,7 @@
 package com.inferris.common.rest;
 
 public final class InferrisHeaders {
-    public static final String API_KEY = "x-inferris-api-key";
+    public static final String API_KEY = "x-api-key";
 
     private InferrisHeaders() {
     }

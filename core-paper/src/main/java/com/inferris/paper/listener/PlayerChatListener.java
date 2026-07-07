@@ -5,6 +5,7 @@ import com.inferris.common.chat.ChatChannel;
 import com.inferris.common.domain.actor.Actor;
 import com.inferris.common.domain.player.InferrisPlayer;
 import com.inferris.common.domain.punishment.Punishment;
+import com.inferris.common.domain.server.InferrisServer;
 import com.inferris.common.rest.generated.dto.CreateChatMessageRequest;
 import com.inferris.common.service.ActorService;
 import com.inferris.common.service.ChatMessageService;
@@ -151,7 +152,7 @@ public class PlayerChatListener implements Listener {
                                 .moderationReason(moderation.reason())
                                 .moderationMetadata(Map.of("source", "paper-chat"))
                                 .isFlagged(moderation.flagged())
-                                .occurredAtMs((int) System.currentTimeMillis())
+                                .occurredAtMs(String.valueOf(System.currentTimeMillis()))
                 ))
                 .exceptionallyAsync(exception -> {
                     logger.warn("Failed to record chat message for {}.", context.player().username(), exception);
@@ -160,7 +161,7 @@ public class PlayerChatListener implements Listener {
     }
 
     private CompletableFuture<UUID> currentServerId() {
-        return servers.getServerByName(config.serverName()).thenApply(server -> server.id());
+        return servers.getServerByName(config.serverName()).thenApply(InferrisServer::id);
     }
 
     private record PlayerContext(InferrisPlayer player, Actor actor) {

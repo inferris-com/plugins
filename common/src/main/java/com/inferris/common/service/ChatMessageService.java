@@ -25,8 +25,8 @@ public class ChatMessageService {
     public CompletableFuture<List<ChatMessage>> listMessages(Map<String, String> query) {
         return ApiCallExecutor.list(api.listChatMessages(
                         QueryParameters.integer(query, "limit"),
-                        QueryParameters.integer(query, "beforeMs"),
-                        QueryParameters.integer(query, "afterMs"),
+                        QueryParameters.string(query, "beforeMs"),
+                        QueryParameters.string(query, "afterMs"),
                         QueryParameters.string(query, "channelKey"),
                         QueryParameters.string(query, "originServerId"),
                         QueryParameters.string(query, "actorId"),

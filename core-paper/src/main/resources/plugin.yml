@@ -1,0 +1,22 @@
+name: InferrisPaper
+main: com.inferris.paper.InferrisPaperPlugin
+version: ${version}
+api-version: '1.21'
+website: https://inferris.com
+authors:
+  - Refrizor
+description: Inferris Paper integration.
+commands:
+  inferrisperm:
+    description: Test an Inferris permission for the executing player.
+    usage: /inferrisperm <permission-key>
+    aliases:
+      - iperm
+  channel:
+    description: Change the active Inferris chat channel.
+    usage: /channel set <global|staff>
+  staffchat:
+    description: Send a message to staff chat.
+    usage: /staffchat <message>
+    aliases:
+      - sc

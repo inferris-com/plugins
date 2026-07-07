@@ -1,0 +1,147 @@
+package com.inferris.common.rest;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.inferris.common.logging.InferrisLogger;
+import com.inferris.common.rest.generated.api.ActorsApi;
+import com.inferris.common.rest.generated.api.CatalogApi;
+import com.inferris.common.rest.generated.api.ChatMessagesApi;
+import com.inferris.common.rest.generated.api.ModCasesApi;
+import com.inferris.common.rest.generated.api.PermissionsApi;
+import com.inferris.common.rest.generated.api.PlayersApi;
+import com.inferris.common.rest.generated.api.PunishmentsApi;
+import com.inferris.common.rest.generated.api.ReportsApi;
+import com.inferris.common.rest.generated.api.ServersApi;
+import com.inferris.common.rest.generated.api.SystemApi;
+import com.inferris.common.rest.http.ApiKeyInterceptor;
+import com.inferris.common.rest.http.RestDiagnosticsInterceptor;
+import com.inferris.common.rest.http.UserAgentInterceptor;
+import okhttp3.OkHttpClient;
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
+import java.util.Objects;
+
+public final class InferrisRestClient {
+    private final InferrisRestClientConfig config;
+    private final OkHttpClient httpClient;
+    private final Retrofit retrofit;
+    private final SystemApi health;
+    private final CatalogApi catalog;
+    private final ActorsApi actors;
+    private final PlayersApi players;
+    private final ServersApi servers;
+    private final PermissionsApi permissions;
+    private final ChatMessagesApi chatMessages;
+    private final PunishmentsApi punishments;
+    private final ReportsApi reports;
+    private final ModCasesApi modCases;
+
+    private InferrisRestClient(InferrisRestClientConfig config, OkHttpClient httpClient, Retrofit retrofit) {
+        this.config = config;
+        this.httpClient = httpClient;
+        this.retrofit = retrofit;
+        this.health = retrofit.create(SystemApi.class);
+        this.catalog = retrofit.create(CatalogApi.class);
+        this.actors = retrofit.create(ActorsApi.class);
+        this.players = retrofit.create(PlayersApi.class);
+        this.servers = retrofit.create(ServersApi.class);
+        this.permissions = retrofit.create(PermissionsApi.class);
+        this.chatMessages = retrofit.create(ChatMessagesApi.class);
+        this.punishments = retrofit.create(PunishmentsApi.class);
+        this.reports = retrofit.create(ReportsApi.class);
+        this.modCases = retrofit.create(ModCasesApi.class);
+    }
+
+    public static InferrisRestClient create(InferrisRestClientConfig config) {
+        return create(config, InferrisLogger.NOOP);
+    }
+
+    public static InferrisRestClient create(InferrisRestClientConfig config, InferrisLogger logger) {
+        Objects.requireNonNull(config, "config");
+        Objects.requireNonNull(logger, "logger");
+
+        OkHttpClient.Builder httpClientBuilder = new OkHttpClient.Builder()
+                .connectTimeout(config.connectTimeout())
+                .readTimeout(config.readTimeout())
+                .writeTimeout(config.writeTimeout())
+                .addInterceptor(new UserAgentInterceptor(config.userAgent()))
+                .addInterceptor(new ApiKeyInterceptor(config.apiKey()));
+
+        if (config.diagnosticsEnabled() || config.diagnosticsSlowThresholdMs() > 0) {
+            httpClientBuilder.addInterceptor(new RestDiagnosticsInterceptor(
+                    logger,
+                    config.diagnosticsEnabled(),
+                    config.diagnosticsSlowThresholdMs()
+            ));
+        }
+
+        OkHttpClient httpClient = httpClientBuilder.build();
+
+        Gson gson = new GsonBuilder().create();
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl(config.baseUrl())
+                .client(httpClient)
+                .addConverterFactory(GsonConverterFactory.create(gson))
+                .build();
+
+        return new InferrisRestClient(config, httpClient, retrofit);
+    }
+
+    public static InferrisRestClient fromEnvironment() {
+        return create(InferrisRestClientConfig.fromEnvironment());
+    }
+
+    public InferrisRestClientConfig config() {
+        return config;
+    }
+
+    public OkHttpClient httpClient() {
+        return httpClient;
+    }
+
+    public Retrofit retrofit() {
+        return retrofit;
+    }
+
+    public SystemApi health() {
+        return health;
+    }
+
+    public CatalogApi catalog() {
+        return catalog;
+    }
+
+    public ActorsApi actors() {
+        return actors;
+    }
+
+    public PlayersApi players() {
+        return players;
+    }
+
+    public ServersApi servers() {
+        return servers;
+    }
+
+    public PermissionsApi permissions() {
+        return permissions;
+    }
+
+    public ChatMessagesApi chatMessages() {
+        return chatMessages;
+    }
+
+    public PunishmentsApi punishments() {
+        return punishments;
+    }
+
+    public ReportsApi reports() {
+        return reports;
+    }
+
+    public ModCasesApi modCases() {
+        return modCases;
+    }
+
+}

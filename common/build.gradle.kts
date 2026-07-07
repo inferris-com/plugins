@@ -1,0 +1,78 @@
+plugins {
+    id("java")
+    id("org.openapi.generator") version "7.23.0"
+}
+
+group = "com.inferris"
+version = "1.0-SNAPSHOT"
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation("com.squareup.retrofit2:retrofit:3.0.0")
+    implementation("com.squareup.retrofit2:converter-scalars:3.0.0")
+    implementation("com.squareup.retrofit2:converter-gson:3.0.0")
+    implementation("com.google.code.gson:gson:2.11.0")
+    implementation("io.gsonfire:gson-fire:1.9.0")
+    implementation("com.squareup.okhttp3:logging-interceptor:5.0.0-alpha.14")
+    implementation("com.github.ben-manes.caffeine:caffeine:3.2.4")
+    implementation("redis.clients:jedis:5.2.0")
+    implementation("org.apache.oltu.oauth2:org.apache.oltu.oauth2.client:1.0.1")
+    implementation("io.swagger.core.v3:swagger-annotations:2.2.22")
+    implementation("com.google.code.findbugs:jsr305:3.0.2")
+    implementation("javax.annotation:javax.annotation-api:1.3.2")
+
+    testImplementation(platform("org.junit:junit-bom:5.10.0"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+openApiGenerate {
+    generatorName.set("java")
+    library.set("retrofit2")
+
+    inputSpec.set(layout.projectDirectory.file("src/main/openapi/api.yaml").asFile.path)
+    outputDir.set(layout.buildDirectory.dir("generated/openapi").get().asFile.path)
+    apiPackage.set("com.inferris.common.rest.generated.api")
+    modelPackage.set("com.inferris.common.rest.generated.dto")
+    invokerPackage.set("com.inferris.common.rest.generated.client")
+
+    configOptions.set(
+        mapOf(
+            "dateLibrary" to "java8",
+            "serializationLibrary" to "gson",
+            "hideGenerationTimestamp" to "true",
+            "useRuntimeException" to "true",
+            "openApiNullable" to "false"
+        )
+    )
+
+    schemaMappings.set(
+        mapOf(
+            "ApiErrorEnvelopeError" to "Object"
+        )
+    )
+
+    generateApiDocumentation.set(false)
+    generateApiTests.set(false)
+    generateModelDocumentation.set(false)
+    generateModelTests.set(false)
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir(layout.buildDirectory.dir("generated/openapi/src/main/java"))
+        }
+    }
+}
+
+tasks.named("compileJava") {
+    dependsOn(tasks.named("openApiGenerate"))
+}
+
+tasks.test {
+    useJUnitPlatform()
+}

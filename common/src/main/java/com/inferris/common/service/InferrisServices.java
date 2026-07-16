@@ -1,8 +1,12 @@
 package com.inferris.common.service;
 
 import com.inferris.common.rest.InferrisRestClient;
+import com.inferris.common.domain.server.InferrisServer;
+import com.inferris.common.rest.generated.dto.RegisterOrUpdateServerByStableNameRequest;
 
 import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class InferrisServices {
     private final ActorService actors;
@@ -39,6 +43,16 @@ public class InferrisServices {
     }
 
     public static InferrisServices create(InferrisRestClient restClient, CacheSettings cacheSettings) {
+        return create(restClient, cacheSettings, null, _server -> {
+        });
+    }
+
+    public static InferrisServices create(
+            InferrisRestClient restClient,
+            CacheSettings cacheSettings,
+            Supplier<RegisterOrUpdateServerByStableNameRequest> serverRegistrationRequest,
+            Consumer<InferrisServer> fallbackRegistrationCallback
+    ) {
         Objects.requireNonNull(restClient, "restClient");
         Objects.requireNonNull(cacheSettings, "cacheSettings");
 
@@ -47,7 +61,7 @@ public class InferrisServices {
                 new CatalogService(restClient.groups(), restClient.ranks(), restClient.badges(), restClient.servers(), cacheSettings),
                 new PermissionService(restClient.permissions(), cacheSettings),
                 new PlayerService(restClient.players(), cacheSettings),
-                new ServerService(restClient.servers(), restClient.playerSessions(), cacheSettings),
+                new ServerService(restClient.servers(), restClient.playerSessions(), cacheSettings, serverRegistrationRequest, fallbackRegistrationCallback),
                 new PunishmentService(restClient.punishments(), cacheSettings),
                 new ChatMessageService(restClient.chatMessages()),
                 new ReportService(restClient.reports())

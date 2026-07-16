@@ -29,6 +29,9 @@ import com.inferris.velocity.runtime.VelocityTaskExecutor;
 import com.velocitypowered.api.proxy.ProxyServer;
 import org.slf4j.Logger;
 
+import java.io.IOException;
+import java.util.UUID;
+
 public class InferrisVelocityModule extends AbstractModule {
     private final Object plugin;
     private final ProxyServer proxy;
@@ -46,7 +49,12 @@ public class InferrisVelocityModule extends AbstractModule {
     protected void configure() {
         InferrisLogger inferrisLogger = new VelocityInferrisLogger(logger);
         InferrisRestClient restClient = InferrisRestClient.create(config.restClientConfig(), inferrisLogger);
-        InferrisServices services = InferrisServices.create(restClient, config.cacheSettings());
+        InferrisServices services = InferrisServices.create(
+                restClient,
+                config.cacheSettings(),
+                config::serverRegistrationRequest,
+                server -> persistFallbackServerId(server.id())
+        );
         RedisEventBus redisEventBus = new RedisEventBus(config.redisPubSubConfig());
         InferrisEventClients eventClients = InferrisEventClients.create(redisEventBus);
         VelocityTaskExecutor velocityTaskExecutor = new VelocityTaskExecutor(plugin, proxy);
@@ -87,5 +95,18 @@ public class InferrisVelocityModule extends AbstractModule {
         bind(ChatMessageService.class).toInstance(services.chatMessages());
         bind(ReportService.class).toInstance(services.reports());
         bind(VelocityPlayerSessions.class).asEagerSingleton();
+    }
+
+    private void persistFallbackServerId(UUID serverId) {
+        if (serverId.equals(config.serverId())) {
+            return;
+        }
+
+        try {
+            config.persistServerId(serverId);
+            logger.info("Updated cached Inferris server id for {} to {} after fallback registration.", config.serverName(), serverId);
+        } catch (IOException exception) {
+            logger.warn("Failed to persist fallback Inferris server id {}.", serverId, exception);
+        }
     }
 }

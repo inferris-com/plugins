@@ -1,6 +1,7 @@
 package com.inferris.velocity.config;
 
 import com.inferris.common.rest.InferrisRestClientConfig;
+import com.inferris.common.rest.generated.dto.RegisterOrUpdateServerByStableNameRequest;
 import com.inferris.common.service.CacheBootstrapConfig;
 import com.inferris.common.service.CacheSettings;
 import com.inferris.common.redis.RedisPubSubConfig;
@@ -120,6 +121,16 @@ public record InferrisVelocityConfig(
 
     public RedisPubSubConfig redisPubSubConfig() {
         return new RedisPubSubConfig(redisUrl);
+    }
+
+    public RegisterOrUpdateServerByStableNameRequest serverRegistrationRequest() {
+        return new RegisterOrUpdateServerByStableNameRequest()
+                .name(serverName)
+                .type(RegisterOrUpdateServerByStableNameRequest.TypeEnum.fromValue(serverType))
+                .environment(RegisterOrUpdateServerByStableNameRequest.EnvironmentEnum.fromValue(serverEnvironment))
+                .status(RegisterOrUpdateServerByStableNameRequest.StatusEnum.ONLINE)
+                .port(serverPort)
+                .version(serverVersion);
     }
 
     public void persistServerId(UUID id) throws IOException {

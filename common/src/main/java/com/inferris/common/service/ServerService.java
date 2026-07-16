@@ -33,10 +33,14 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class ServerService {
     private final ServersApi api;
     private final PlayerSessionsApi playerSessionsApi;
+    private final Supplier<RegisterOrUpdateServerByStableNameRequest> serverRegistrationRequest;
+    private final Consumer<InferrisServer> fallbackRegistrationCallback;
     private final AsyncCache<UUID, InferrisServer> serversById;
     private final AsyncCache<String, InferrisServer> serversByName;
     private final AsyncCache<UUID, ServerAccessPolicy> accessByServerId;
@@ -45,8 +49,21 @@ public class ServerService {
     private final AsyncCache<String, Optional<ServerLockdown>> activeGlobalLockdown;
 
     public ServerService(ServersApi api, PlayerSessionsApi playerSessionsApi, CacheSettings cacheSettings) {
+        this(api, playerSessionsApi, cacheSettings, null, _server -> {
+        });
+    }
+
+    public ServerService(
+            ServersApi api,
+            PlayerSessionsApi playerSessionsApi,
+            CacheSettings cacheSettings,
+            Supplier<RegisterOrUpdateServerByStableNameRequest> serverRegistrationRequest,
+            Consumer<InferrisServer> fallbackRegistrationCallback
+    ) {
         this.api = Objects.requireNonNull(api, "api");
         this.playerSessionsApi = Objects.requireNonNull(playerSessionsApi, "playerSessionsApi");
+        this.serverRegistrationRequest = serverRegistrationRequest;
+        this.fallbackRegistrationCallback = Objects.requireNonNull(fallbackRegistrationCallback, "fallbackRegistrationCallback");
         Objects.requireNonNull(cacheSettings, "cacheSettings");
         this.serversById = Caffeine.newBuilder().expireAfterWrite(cacheSettings.serverTtl()).buildAsync();
         this.serversByName = Caffeine.newBuilder().expireAfterWrite(cacheSettings.serverTtl()).buildAsync();
@@ -87,7 +104,7 @@ public class ServerService {
     public CompletableFuture<InferrisServer> getServerByName(String serverName) {
         return serversByName.get(
                         serverName,
-                        (_key, _executor) -> ApiCallExecutor.data(api.getServerByStableName(serverName), CreateServer200Response::getData).thenApply(DomainMappers::server)
+                        (_key, _executor) -> getServerByNameOrRegister(serverName)
                 )
                 .thenApply(server -> {
                     cache(server);
@@ -202,6 +219,31 @@ public class ServerService {
         lockdownByServerId.synchronous().invalidateAll();
         activeLockdownByServerId.synchronous().invalidateAll();
         activeGlobalLockdown.synchronous().invalidateAll();
+    }
+
+    private CompletableFuture<InferrisServer> getServerByNameOrRegister(String serverName) {
+        return ApiCallExecutor.data(api.getServerByStableName(serverName), CreateServer200Response::getData)
+                .thenApply(DomainMappers::server)
+                .exceptionallyCompose(exception -> {
+                    if (!isNotFound(exception) || serverRegistrationRequest == null) {
+                        return CompletableFuture.failedFuture(exception);
+                    }
+
+                    RegisterOrUpdateServerByStableNameRequest request = Objects.requireNonNull(
+                            serverRegistrationRequest.get(),
+                            "serverRegistrationRequest returned null"
+                    );
+                    if (!serverName.equals(request.getName())) {
+                        return CompletableFuture.failedFuture(exception);
+                    }
+
+                    return ApiCallExecutor.data(api.registerOrUpdateServerByStableName(request), CreateServer200Response::getData)
+                            .thenApply(DomainMappers::server)
+                            .thenApply(server -> {
+                                fallbackRegistrationCallback.accept(server);
+                                return server;
+                            });
+                });
     }
 
     private void cache(InferrisServer server) {

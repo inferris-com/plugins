@@ -2,7 +2,6 @@ package com.inferris.paper;
 
 import com.google.inject.Guice;
 import com.google.inject.Injector;
-import com.inferris.common.rest.generated.dto.RegisterOrUpdateServerByStableNameRequest;
 import com.inferris.common.service.CacheBootstrapper;
 import com.inferris.common.service.ServerService;
 import com.inferris.paper.command.ChannelCommand;
@@ -111,13 +110,7 @@ public class InferrisPaperPlugin extends JavaPlugin {
         PaperTaskExecutor executor = injector.getInstance(PaperTaskExecutor.class);
 
         getSLF4JLogger().info("Registering Inferris Paper server identity by exact name '{}'.", config.serverName());
-        servers.registerServer(new RegisterOrUpdateServerByStableNameRequest()
-                .name(config.serverName())
-                .type(RegisterOrUpdateServerByStableNameRequest.TypeEnum.fromValue(config.serverType()))
-                .environment(RegisterOrUpdateServerByStableNameRequest.EnvironmentEnum.fromValue(config.serverEnvironment()))
-                .status(RegisterOrUpdateServerByStableNameRequest.StatusEnum.ONLINE)
-                .port(config.serverPort())
-                .version(config.serverVersion())).thenAcceptAsync(serverResponse -> {
+        servers.registerServer(config.serverRegistrationRequest()).thenAcceptAsync(serverResponse -> {
             getSLF4JLogger().info(
                     "Inferris Paper server registration returned id {} for exact name '{}'.",
                     serverResponse.id(),

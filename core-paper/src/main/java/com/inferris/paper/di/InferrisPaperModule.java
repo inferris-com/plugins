@@ -30,6 +30,9 @@ import com.inferris.paper.runtime.PaperTaskExecutor;
 import org.bukkit.Server;
 import org.slf4j.Logger;
 
+import java.io.IOException;
+import java.util.UUID;
+
 public class InferrisPaperModule extends AbstractModule {
     private final InferrisPaperPlugin plugin;
     private final Logger logger;
@@ -45,7 +48,12 @@ public class InferrisPaperModule extends AbstractModule {
     protected void configure() {
         InferrisLogger inferrisLogger = new PaperInferrisLogger(logger);
         InferrisRestClient restClient = InferrisRestClient.create(config.restClientConfig(), inferrisLogger);
-        InferrisServices services = InferrisServices.create(restClient, config.cacheSettings());
+        InferrisServices services = InferrisServices.create(
+                restClient,
+                config.cacheSettings(),
+                config::serverRegistrationRequest,
+                server -> persistFallbackServerId(server.id())
+        );
         RedisEventBus redisEventBus = new RedisEventBus(config.redisPubSubConfig());
         InferrisEventClients eventClients = InferrisEventClients.create(redisEventBus);
         PaperTaskExecutor paperTaskExecutor = new PaperTaskExecutor(plugin);
@@ -86,5 +94,18 @@ public class InferrisPaperModule extends AbstractModule {
         bind(ChatMessageService.class).toInstance(services.chatMessages());
         bind(ReportService.class).toInstance(services.reports());
         bind(PaperPlayerSessions.class).asEagerSingleton();
+    }
+
+    private void persistFallbackServerId(UUID serverId) {
+        if (serverId.equals(config.serverId())) {
+            return;
+        }
+
+        try {
+            config.persistServerId(serverId);
+            logger.info("Updated cached Inferris server id for {} to {} after fallback registration.", config.serverName(), serverId);
+        } catch (IOException exception) {
+            logger.warn("Failed to persist fallback Inferris server id {}.", serverId, exception);
+        }
     }
 }

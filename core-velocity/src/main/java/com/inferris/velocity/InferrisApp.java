@@ -3,7 +3,6 @@ package com.inferris.velocity;
 import com.google.inject.Guice;
 import com.google.inject.Inject;
 import com.google.inject.Injector;
-import com.inferris.common.rest.generated.dto.RegisterOrUpdateServerByStableNameRequest;
 import com.inferris.common.service.CacheBootstrapper;
 import com.inferris.common.service.ServerService;
 import com.inferris.velocity.command.ChannelCommand;
@@ -178,13 +177,7 @@ public class InferrisApp {
         VelocityTaskExecutor executor = injector.getInstance(VelocityTaskExecutor.class);
 
         logger.info("Registering Inferris Velocity server identity by exact name '{}'.", config.serverName());
-        servers.registerServer(new RegisterOrUpdateServerByStableNameRequest()
-                .name(config.serverName())
-                .type(RegisterOrUpdateServerByStableNameRequest.TypeEnum.fromValue(config.serverType()))
-                .environment(RegisterOrUpdateServerByStableNameRequest.EnvironmentEnum.fromValue(config.serverEnvironment()))
-                .status(RegisterOrUpdateServerByStableNameRequest.StatusEnum.ONLINE)
-                .port(config.serverPort())
-                .version(config.serverVersion())).thenAcceptAsync(serverResponse -> {
+        servers.registerServer(config.serverRegistrationRequest()).thenAcceptAsync(serverResponse -> {
             logger.info(
                     "Inferris Velocity server registration returned id {} for exact name '{}'.",
                     serverResponse.id(),

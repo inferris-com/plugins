@@ -2,6 +2,7 @@ package com.inferris.paper.config;
 
 import com.inferris.common.redis.RedisPubSubConfig;
 import com.inferris.common.rest.InferrisRestClientConfig;
+import com.inferris.common.rest.generated.dto.RegisterOrUpdateServerByStableNameRequest;
 import com.inferris.common.service.CacheBootstrapConfig;
 import com.inferris.common.service.CacheSettings;
 
@@ -130,6 +131,16 @@ public record InferrisPaperConfig(
 
     public RedisPubSubConfig redisPubSubConfig() {
         return new RedisPubSubConfig(redisUrl);
+    }
+
+    public RegisterOrUpdateServerByStableNameRequest serverRegistrationRequest() {
+        return new RegisterOrUpdateServerByStableNameRequest()
+                .name(serverName)
+                .type(RegisterOrUpdateServerByStableNameRequest.TypeEnum.fromValue(serverType))
+                .environment(RegisterOrUpdateServerByStableNameRequest.EnvironmentEnum.fromValue(serverEnvironment))
+                .status(RegisterOrUpdateServerByStableNameRequest.StatusEnum.ONLINE)
+                .port(serverPort)
+                .version(serverVersion);
     }
 
     public void persistServerId(UUID id) throws IOException {

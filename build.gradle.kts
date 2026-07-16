@@ -120,7 +120,17 @@ openApiGenerate {
 sourceSets {
     main {
         java {
-            srcDir(layout.buildDirectory.dir("generated/openapi/src/main/java"))
+            setSrcDirs(
+                listOf(
+                    layout.projectDirectory.dir("src/main/java/com/inferris/generated"),
+                    layout.buildDirectory.dir("generated/openapi/src/main/java")
+                )
+            )
+        }
+    }
+    test {
+        java {
+            setSrcDirs(emptyList<File>())
         }
     }
 }

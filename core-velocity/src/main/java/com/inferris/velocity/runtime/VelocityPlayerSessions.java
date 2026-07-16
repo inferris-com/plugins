@@ -4,6 +4,7 @@ import com.google.inject.Inject;
 import com.inferris.common.rest.domain.ActorCredential;
 import com.inferris.common.rest.generated.dto.RefreshServerHeartbeatAndOnlineMinecraftSessionsRequest;
 import com.inferris.common.rest.generated.dto.StartMinecraftPlayerSessionRequest;
+import com.inferris.common.service.ServerHeartbeatMetrics;
 import com.inferris.common.service.ServerService;
 import com.inferris.velocity.config.InferrisVelocityConfig;
 import com.inferris.velocity.di.InferrisPlugin;
@@ -104,6 +105,9 @@ public class VelocityPlayerSessions implements AutoCloseable {
         List<UUID> onlineMojangIds = proxy.getAllPlayers().stream()
                 .map(Player::getUniqueId)
                 .toList();
+        var metrics = ServerHeartbeatMetrics.create(proxy.getPlayerCount(), null)
+                .backendServerCount(ServerHeartbeatMetrics.nonNegative(proxy.getAllServers().size()))
+                .extra(ServerHeartbeatMetrics.extra("velocity"));
         currentServerId()
                 .thenCompose(serverId -> servers.heartbeat(
                         serverId,
@@ -112,6 +116,7 @@ public class VelocityPlayerSessions implements AutoCloseable {
                                 .port(config.serverPort())
                                 .version(config.serverVersion())
                                 .onlineMojangIds(onlineMojangIds.stream().map(UUID::toString).toList())
+                                .metrics(metrics)
                 ))
                 .thenAcceptAsync(response -> {
                     for (UUID mojangId : response.getMissingMojangIds()) {

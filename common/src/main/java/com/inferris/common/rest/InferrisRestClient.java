@@ -8,6 +8,7 @@ import com.inferris.common.rest.generated.api.CatalogApi;
 import com.inferris.common.rest.generated.api.ChatMessagesApi;
 import com.inferris.common.rest.generated.api.ModCasesApi;
 import com.inferris.common.rest.generated.api.PermissionsApi;
+import com.inferris.common.rest.generated.api.PlayerSessionsApi;
 import com.inferris.common.rest.generated.api.PlayersApi;
 import com.inferris.common.rest.generated.api.PunishmentsApi;
 import com.inferris.common.rest.generated.api.ReportsApi;
@@ -30,6 +31,7 @@ public final class InferrisRestClient {
     private final CatalogApi catalog;
     private final ActorsApi actors;
     private final PlayersApi players;
+    private final PlayerSessionsApi playerSessions;
     private final ServersApi servers;
     private final PermissionsApi permissions;
     private final ChatMessagesApi chatMessages;
@@ -45,6 +47,7 @@ public final class InferrisRestClient {
         this.catalog = retrofit.create(CatalogApi.class);
         this.actors = retrofit.create(ActorsApi.class);
         this.players = retrofit.create(PlayersApi.class);
+        this.playerSessions = retrofit.create(PlayerSessionsApi.class);
         this.servers = retrofit.create(ServersApi.class);
         this.permissions = retrofit.create(PermissionsApi.class);
         this.chatMessages = retrofit.create(ChatMessagesApi.class);
@@ -118,6 +121,10 @@ public final class InferrisRestClient {
 
     public PlayersApi players() {
         return players;
+    }
+
+    public PlayerSessionsApi playerSessions() {
+        return playerSessions;
     }
 
     public ServersApi servers() {

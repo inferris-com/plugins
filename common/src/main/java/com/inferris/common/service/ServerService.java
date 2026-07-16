@@ -8,6 +8,7 @@ import com.inferris.common.domain.server.ServerLockdown;
 import com.inferris.common.rest.ApiCallExecutor;
 import com.inferris.common.rest.InferrisApiException;
 import com.inferris.common.rest.domain.ActorCredential;
+import com.inferris.common.rest.generated.api.PlayerSessionsApi;
 import com.inferris.common.rest.generated.api.ServersApi;
 import com.inferris.common.rest.generated.dto.CreateServer200Response;
 import com.inferris.common.rest.generated.dto.CreateServerLockdownRequest;
@@ -35,6 +36,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class ServerService {
     private final ServersApi api;
+    private final PlayerSessionsApi playerSessionsApi;
     private final AsyncCache<UUID, InferrisServer> serversById;
     private final AsyncCache<String, InferrisServer> serversByName;
     private final AsyncCache<UUID, ServerAccessPolicy> accessByServerId;
@@ -42,8 +44,9 @@ public class ServerService {
     private final AsyncCache<UUID, Optional<ServerLockdown>> activeLockdownByServerId;
     private final AsyncCache<String, Optional<ServerLockdown>> activeGlobalLockdown;
 
-    public ServerService(ServersApi api, CacheSettings cacheSettings) {
+    public ServerService(ServersApi api, PlayerSessionsApi playerSessionsApi, CacheSettings cacheSettings) {
         this.api = Objects.requireNonNull(api, "api");
+        this.playerSessionsApi = Objects.requireNonNull(playerSessionsApi, "playerSessionsApi");
         Objects.requireNonNull(cacheSettings, "cacheSettings");
         this.serversById = Caffeine.newBuilder().expireAfterWrite(cacheSettings.serverTtl()).buildAsync();
         this.serversByName = Caffeine.newBuilder().expireAfterWrite(cacheSettings.serverTtl()).buildAsync();
@@ -159,11 +162,11 @@ public class ServerService {
             UUID serverId,
             StartMinecraftPlayerSessionRequest request
     ) {
-        return ApiCallExecutor.data(api.startMinecraftPlayerSession(serverId.toString(), request), StartMinecraftPlayerSession201Response::getData);
+        return ApiCallExecutor.data(playerSessionsApi.startMinecraftPlayerSession(serverId.toString(), request), StartMinecraftPlayerSession201Response::getData);
     }
 
     public CompletableFuture<Void> endPlayerSession(UUID serverId, UUID mojangId) {
-        return ApiCallExecutor.empty(api.endMinecraftPlayerSession(serverId.toString(), mojangId.toString()));
+        return ApiCallExecutor.empty(playerSessionsApi.endMinecraftPlayerSession(serverId.toString(), mojangId.toString()));
     }
 
     public CompletableFuture<ServerHeartbeatResponse> heartbeat(

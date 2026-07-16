@@ -4,7 +4,7 @@ import com.inferris.common.domain.punishment.Punishment;
 import com.inferris.common.rest.generated.api.PunishmentsApi;
 import com.inferris.common.rest.generated.dto.CreatePunishment201Response;
 import com.inferris.common.rest.generated.dto.CreatePunishmentRequest;
-import com.inferris.common.rest.generated.dto.ListGroups200ResponseMeta;
+import com.inferris.common.rest.generated.dto.ListAccountSessions200ResponseMeta;
 import com.inferris.common.rest.generated.dto.ListPunishments200Response;
 import com.inferris.common.rest.generated.dto.RevokePunishmentRequest;
 import okhttp3.Request;
@@ -84,11 +84,16 @@ class PunishmentServiceTest {
             listCalls.incrementAndGet();
             return new CompletedCall<>(new ListPunishments200Response()
                     .data(List.of())
-                    .meta(new ListGroups200ResponseMeta().count(0)));
+                    .meta(new ListAccountSessions200ResponseMeta().count(0)));
         }
 
         @Override
         public Call<CreatePunishment201Response> getPunishment(String punishmentId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Call<CreatePunishment201Response> getPunishmentByCode(String code) {
             throw new UnsupportedOperationException();
         }
 

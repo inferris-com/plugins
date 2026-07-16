@@ -13,6 +13,7 @@ import com.inferris.paper.di.InferrisPaperModule;
 import com.inferris.paper.listener.PlayerChatListener;
 import com.inferris.paper.listener.PlayerJoinListener;
 import com.inferris.paper.permission.PaperPermissionBridge;
+import com.inferris.paper.runtime.PaperPlayerSessions;
 import com.inferris.paper.runtime.PaperPunishmentRuntime;
 import com.inferris.paper.runtime.PaperTaskExecutor;
 import org.bukkit.command.PluginCommand;
@@ -34,6 +35,7 @@ public class InferrisPaperPlugin extends JavaPlugin {
         registerListeners();
         registerCommands();
         injector.getInstance(PaperPunishmentRuntime.class).start();
+        injector.getInstance(PaperPlayerSessions.class).startHeartbeat();
         registerServerIdentity();
         warmCaches();
 
@@ -44,6 +46,7 @@ public class InferrisPaperPlugin extends JavaPlugin {
     public void onDisable() {
         if (injector != null) {
             injector.getInstance(PaperPunishmentRuntime.class).close();
+            injector.getInstance(PaperPlayerSessions.class).close();
             injector.getInstance(PaperPermissionBridge.class).close();
         }
     }

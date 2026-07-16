@@ -31,6 +31,7 @@ public class VelocityPlayerSessions implements AutoCloseable {
     private final ServerService servers;
     private final VelocityTaskExecutor executor;
     private final ConcurrentMap<UUID, ActorCredential> credentials = new ConcurrentHashMap<>();
+    private final ConcurrentMap<UUID, CompletableFuture<ActorCredential>> pendingStarts = new ConcurrentHashMap<>();
     private volatile ScheduledTask heartbeatTask;
 
     @Inject
@@ -69,17 +70,20 @@ public class VelocityPlayerSessions implements AutoCloseable {
             return CompletableFuture.completedFuture(cached);
         }
 
-        return currentServerId().thenCompose(serverId -> servers.startPlayerSession(
-                        serverId,
-                        new StartMinecraftPlayerSessionRequest()
-                                .mojangId(mojangId.toString())
-                                .username(player.getUsername())
-                ))
+        return pendingStarts.computeIfAbsent(mojangId, _id -> currentServerId()
+                .thenCompose(serverId -> servers.startPlayerSession(
+                                serverId,
+                                new StartMinecraftPlayerSessionRequest()
+                                        .mojangId(mojangId.toString())
+                                        .username(player.getUsername())
+                        )
+                )
                 .thenApply(response -> {
                     ActorCredential credential = new ActorCredential(response.getToken());
                     credentials.put(mojangId, credential);
                     return credential;
-                });
+                })
+                .whenComplete((_credential, _exception) -> pendingStarts.remove(mojangId)));
     }
 
     public CompletableFuture<ActorCredential> credentialOrStart(Player player) {
@@ -92,6 +96,7 @@ public class VelocityPlayerSessions implements AutoCloseable {
     }
 
     public CompletableFuture<Void> end(UUID mojangId) {
+        pendingStarts.remove(mojangId);
         credentials.remove(mojangId);
         return currentServerId()
                 .thenCompose(serverId -> servers.endPlayerSession(serverId, mojangId))
@@ -138,6 +143,7 @@ public class VelocityPlayerSessions implements AutoCloseable {
         }
 
         List<UUID> openSessions = new ArrayList<>(credentials.keySet());
+        pendingStarts.clear();
         credentials.clear();
         for (UUID mojangId : openSessions) {
             currentServerId().thenCompose(serverId -> servers.endPlayerSession(serverId, mojangId))

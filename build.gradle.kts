@@ -10,6 +10,12 @@ repositories {
     mavenCentral()
 }
 
+allprojects {
+    tasks.withType<JavaCompile>().configureEach {
+        options.release.set(25)
+    }
+}
+
 dependencies {
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-scalars:2.11.0")

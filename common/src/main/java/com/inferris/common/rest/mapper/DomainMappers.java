@@ -41,28 +41,8 @@ public final class DomainMappers {
         return new Actor(dto.getId(), dto.getName(), dto.getType().getValue(), null, dto.getCreatedAtMs(), dto.getLastUpdatedAtMs());
     }
 
-    public static Group group(GroupResponse dto) {
-        return new Group(dto.getKey(), dto.getLabel(), dto.getPriority(), dto.getIsStaff(), dto.getCreatedAtMs(), dto.getUpdatedAtMs());
-    }
-
     public static Group group(GroupManagementResponse dto) {
         return new Group(dto.getKey(), dto.getLabel(), dto.getPriority(), dto.getIsStaff(), dto.getCreatedAtMs(), dto.getUpdatedAtMs());
-    }
-
-    public static Rank rank(RankResponse dto) {
-        return new Rank(
-                dto.getKey(),
-                dto.getGroupKey(),
-                dto.getLabel(),
-                dto.getDescription(),
-                dto.getDisplayTag(),
-                dto.getUsernameColorHex(),
-                dto.getTier(),
-                dto.getIsStaff(),
-                dto.getIsActive(),
-                dto.getCreatedAtMs(),
-                dto.getUpdatedAtMs()
-        );
     }
 
     public static Rank rank(RankManagementResponse dto) {
@@ -78,19 +58,6 @@ public final class DomainMappers {
                 dto.getIsActive(),
                 dto.getCreatedAtMs(),
                 dto.getUpdatedAtMs()
-        );
-    }
-
-    public static Badge badge(BadgeResponse dto) {
-        return new Badge(
-                dto.getId(),
-                dto.getKey(),
-                dto.getLabel(),
-                dto.getDescription(),
-                dto.getColor(),
-                dto.getEmoji(),
-                dto.getDisplayOrder(),
-                dto.getIsActive()
         );
     }
 

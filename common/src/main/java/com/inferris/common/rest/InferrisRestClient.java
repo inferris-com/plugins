@@ -4,13 +4,15 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.inferris.common.logging.InferrisLogger;
 import com.inferris.common.rest.generated.api.ActorsApi;
-import com.inferris.common.rest.generated.api.CatalogApi;
+import com.inferris.common.rest.generated.api.BadgesApi;
 import com.inferris.common.rest.generated.api.ChatMessagesApi;
+import com.inferris.common.rest.generated.api.GroupsApi;
 import com.inferris.common.rest.generated.api.ModCasesApi;
 import com.inferris.common.rest.generated.api.PermissionsApi;
 import com.inferris.common.rest.generated.api.PlayerSessionsApi;
 import com.inferris.common.rest.generated.api.PlayersApi;
 import com.inferris.common.rest.generated.api.PunishmentsApi;
+import com.inferris.common.rest.generated.api.RanksApi;
 import com.inferris.common.rest.generated.api.ReportsApi;
 import com.inferris.common.rest.generated.api.ServersApi;
 import com.inferris.common.rest.generated.api.SystemApi;
@@ -28,7 +30,9 @@ public final class InferrisRestClient {
     private final OkHttpClient httpClient;
     private final Retrofit retrofit;
     private final SystemApi health;
-    private final CatalogApi catalog;
+    private final GroupsApi groups;
+    private final RanksApi ranks;
+    private final BadgesApi badges;
     private final ActorsApi actors;
     private final PlayersApi players;
     private final PlayerSessionsApi playerSessions;
@@ -44,7 +48,9 @@ public final class InferrisRestClient {
         this.httpClient = httpClient;
         this.retrofit = retrofit;
         this.health = retrofit.create(SystemApi.class);
-        this.catalog = retrofit.create(CatalogApi.class);
+        this.groups = retrofit.create(GroupsApi.class);
+        this.ranks = retrofit.create(RanksApi.class);
+        this.badges = retrofit.create(BadgesApi.class);
         this.actors = retrofit.create(ActorsApi.class);
         this.players = retrofit.create(PlayersApi.class);
         this.playerSessions = retrofit.create(PlayerSessionsApi.class);
@@ -111,8 +117,16 @@ public final class InferrisRestClient {
         return health;
     }
 
-    public CatalogApi catalog() {
-        return catalog;
+    public GroupsApi groups() {
+        return groups;
+    }
+
+    public RanksApi ranks() {
+        return ranks;
+    }
+
+    public BadgesApi badges() {
+        return badges;
     }
 
     public ActorsApi actors() {

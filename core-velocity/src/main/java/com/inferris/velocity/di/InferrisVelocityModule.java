@@ -24,6 +24,7 @@ import com.inferris.common.service.ServerService;
 import com.inferris.common.service.StaffAuthorizationService;
 import com.inferris.velocity.config.InferrisVelocityConfig;
 import com.inferris.velocity.logging.VelocityInferrisLogger;
+import com.inferris.velocity.runtime.VelocityPlayerSessions;
 import com.inferris.velocity.runtime.VelocityTaskExecutor;
 import com.velocitypowered.api.proxy.ProxyServer;
 import org.slf4j.Logger;
@@ -85,5 +86,6 @@ public class InferrisVelocityModule extends AbstractModule {
         bind(PunishmentService.class).toInstance(services.punishments());
         bind(ChatMessageService.class).toInstance(services.chatMessages());
         bind(ReportService.class).toInstance(services.reports());
+        bind(VelocityPlayerSessions.class).asEagerSingleton();
     }
 }

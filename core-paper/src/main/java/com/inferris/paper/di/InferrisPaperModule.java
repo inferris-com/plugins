@@ -25,6 +25,7 @@ import com.inferris.common.service.StaffAuthorizationService;
 import com.inferris.paper.InferrisPaperPlugin;
 import com.inferris.paper.config.InferrisPaperConfig;
 import com.inferris.paper.logging.PaperInferrisLogger;
+import com.inferris.paper.runtime.PaperPlayerSessions;
 import com.inferris.paper.runtime.PaperTaskExecutor;
 import org.bukkit.Server;
 import org.slf4j.Logger;
@@ -84,5 +85,6 @@ public class InferrisPaperModule extends AbstractModule {
         bind(PunishmentService.class).toInstance(services.punishments());
         bind(ChatMessageService.class).toInstance(services.chatMessages());
         bind(ReportService.class).toInstance(services.reports());
+        bind(PaperPlayerSessions.class).asEagerSingleton();
     }
 }

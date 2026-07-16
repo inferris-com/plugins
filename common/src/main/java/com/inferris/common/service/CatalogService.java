@@ -7,7 +7,9 @@ import com.inferris.common.domain.catalog.Group;
 import com.inferris.common.domain.catalog.Rank;
 import com.inferris.common.domain.server.InferrisServer;
 import com.inferris.common.rest.ApiCallExecutor;
-import com.inferris.common.rest.generated.api.CatalogApi;
+import com.inferris.common.rest.generated.api.BadgesApi;
+import com.inferris.common.rest.generated.api.GroupsApi;
+import com.inferris.common.rest.generated.api.RanksApi;
 import com.inferris.common.rest.generated.api.ServersApi;
 import com.inferris.common.rest.generated.dto.ListBadges200Response;
 import com.inferris.common.rest.generated.dto.ListGroups200Response;
@@ -29,15 +31,25 @@ public class CatalogService {
     private static final String ALL_BADGES = "badges:all";
     private static final String ALL_SERVERS = "servers:all";
 
-    private final CatalogApi catalogApi;
+    private final GroupsApi groupsApi;
+    private final RanksApi ranksApi;
+    private final BadgesApi badgesApi;
     private final ServersApi serversApi;
     private final AsyncCache<String, List<Group>> groups;
     private final AsyncCache<String, List<Rank>> ranks;
     private final AsyncCache<String, List<Badge>> badges;
     private final AsyncCache<String, List<InferrisServer>> servers;
 
-    public CatalogService(CatalogApi catalogApi, ServersApi serversApi, CacheSettings cacheSettings) {
-        this.catalogApi = Objects.requireNonNull(catalogApi, "catalogApi");
+    public CatalogService(
+            GroupsApi groupsApi,
+            RanksApi ranksApi,
+            BadgesApi badgesApi,
+            ServersApi serversApi,
+            CacheSettings cacheSettings
+    ) {
+        this.groupsApi = Objects.requireNonNull(groupsApi, "groupsApi");
+        this.ranksApi = Objects.requireNonNull(ranksApi, "ranksApi");
+        this.badgesApi = Objects.requireNonNull(badgesApi, "badgesApi");
         this.serversApi = Objects.requireNonNull(serversApi, "serversApi");
         Objects.requireNonNull(cacheSettings, "cacheSettings");
         this.groups = Caffeine.newBuilder().expireAfterWrite(cacheSettings.catalogTtl()).buildAsync();
@@ -48,31 +60,31 @@ public class CatalogService {
 
     public CompletableFuture<List<Group>> listGroups(boolean staffOnly) {
         return groups.get(staffOnly ? STAFF_GROUPS : ALL_GROUPS, (_key, _executor) ->
-                ApiCallExecutor.list(catalogApi.listGroups(Boolean.toString(staffOnly)), ListGroups200Response::getData)
+                ApiCallExecutor.list(groupsApi.listGroups(Boolean.toString(staffOnly)), ListGroups200Response::getData)
                         .thenApply(rows -> rows.stream().map(DomainMappers::group).toList()));
     }
 
     public CompletableFuture<List<Rank>> listActiveRanks() {
         return ranks.get(ACTIVE_RANKS, (_key, _executor) ->
-                ApiCallExecutor.list(catalogApi.listRanks(null, null, "false"), ListRanks200Response::getData)
+                ApiCallExecutor.list(ranksApi.listRanks(null, null, "false"), ListRanks200Response::getData)
                         .thenApply(rows -> rows.stream().map(DomainMappers::rank).toList()));
     }
 
     public CompletableFuture<List<Rank>> listAllRanks() {
         return ranks.get(ALL_RANKS, (_key, _executor) ->
-                ApiCallExecutor.list(catalogApi.listRanks(null, null, "true"), ListRanks200Response::getData)
+                ApiCallExecutor.list(ranksApi.listRanks(null, null, "true"), ListRanks200Response::getData)
                         .thenApply(rows -> rows.stream().map(DomainMappers::rank).toList()));
     }
 
     public CompletableFuture<List<Rank>> listStaffRanks() {
         return ranks.get(STAFF_RANKS, (_key, _executor) ->
-                ApiCallExecutor.list(catalogApi.listRanks(null, "true", "false"), ListRanks200Response::getData)
+                ApiCallExecutor.list(ranksApi.listRanks(null, "true", "false"), ListRanks200Response::getData)
                         .thenApply(rows -> rows.stream().map(DomainMappers::rank).toList()));
     }
 
     public CompletableFuture<List<Badge>> listBadges(boolean includeInactive) {
         return badges.get(includeInactive ? ALL_BADGES : ACTIVE_BADGES, (_key, _executor) ->
-                ApiCallExecutor.list(catalogApi.listBadges(Boolean.toString(includeInactive)), ListBadges200Response::getData)
+                ApiCallExecutor.list(badgesApi.listBadges(Boolean.toString(includeInactive)), ListBadges200Response::getData)
                         .thenApply(rows -> rows.stream().map(DomainMappers::badge).toList()));
     }
 

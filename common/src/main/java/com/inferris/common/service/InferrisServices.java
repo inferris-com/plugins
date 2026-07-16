@@ -44,7 +44,7 @@ public class InferrisServices {
 
         return new InferrisServices(
                 new ActorService(restClient.actors(), cacheSettings),
-                new CatalogService(restClient.catalog(), restClient.servers(), cacheSettings),
+                new CatalogService(restClient.groups(), restClient.ranks(), restClient.badges(), restClient.servers(), cacheSettings),
                 new PermissionService(restClient.permissions(), cacheSettings),
                 new PlayerService(restClient.players(), cacheSettings),
                 new ServerService(restClient.servers(), restClient.playerSessions(), cacheSettings),

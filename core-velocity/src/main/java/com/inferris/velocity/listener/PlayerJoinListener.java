@@ -42,6 +42,11 @@ public class PlayerJoinListener {
     @Subscribe
     public void onPostLogin(PostLoginEvent event) {
         proxy.getScheduler().buildTask(plugin, () -> {
+            var currentPlayer = proxy.getPlayer(event.getPlayer().getUniqueId());
+            if (currentPlayer.isEmpty() || currentPlayer.get() != event.getPlayer()) {
+                return;
+            }
+
             logger.info("Loading Inferris player context for {}.", event.getPlayer().getUsername());
 
             sessions.start(event.getPlayer())

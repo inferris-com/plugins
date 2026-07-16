@@ -7,6 +7,7 @@ import com.inferris.common.service.PlayerService;
 import com.inferris.common.service.ServerAccessEvaluator;
 import com.inferris.common.service.ServerService;
 import com.inferris.velocity.config.InferrisVelocityConfig;
+import com.inferris.velocity.runtime.VelocityPlayerSessions;
 import com.velocitypowered.api.event.EventTask;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.player.ServerPreConnectEvent;
@@ -23,6 +24,7 @@ public class ServerAccessListener {
     private final PlayerService players;
     private final ServerService servers;
     private final ServerAccessEvaluator evaluator;
+    private final VelocityPlayerSessions sessions;
 
     @Inject
     public ServerAccessListener(
@@ -30,13 +32,15 @@ public class ServerAccessListener {
             InferrisVelocityConfig config,
             PlayerService players,
             ServerService servers,
-            ServerAccessEvaluator evaluator
+            ServerAccessEvaluator evaluator,
+            VelocityPlayerSessions sessions
     ) {
         this.logger = logger;
         this.config = config;
         this.players = players;
         this.servers = servers;
         this.evaluator = evaluator;
+        this.sessions = sessions;
     }
 
     @Subscribe
@@ -44,7 +48,8 @@ public class ServerAccessListener {
         Player velocityPlayer = event.getPlayer();
         String targetName = event.getOriginalServer().getServerInfo().getName();
 
-        CompletableFuture<Void> check = players.getPlayerByMojangId(velocityPlayer.getUniqueId())
+        CompletableFuture<Void> check = sessions.start(velocityPlayer)
+                .thenCompose(_credential -> players.getPlayerByMojangId(velocityPlayer.getUniqueId()))
                 .thenCompose(player -> evaluateTargetAccess(player, targetName))
                 .thenAccept(decision -> {
                     if (!decision.allowed()) {

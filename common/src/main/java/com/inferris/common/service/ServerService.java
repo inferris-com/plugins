@@ -179,7 +179,18 @@ public class ServerService {
             UUID serverId,
             StartMinecraftPlayerSessionRequest request
     ) {
-        return ApiCallExecutor.data(playerSessionsApi.startMinecraftPlayerSession(serverId.toString(), request), StartMinecraftPlayerSession201Response::getData);
+        return ApiCallExecutor.data(playerSessionsApi.startMinecraftPlayerSession(serverId.toString(), request), StartMinecraftPlayerSession201Response::getData)
+                .exceptionallyCompose(exception -> {
+                    if (!canRecreateConfiguredServer(exception)) {
+                        return CompletableFuture.failedFuture(exception);
+                    }
+
+                    return recreateConfiguredServer(serverId)
+                            .thenCompose(server -> ApiCallExecutor.data(
+                                    playerSessionsApi.startMinecraftPlayerSession(server.id().toString(), request),
+                                    StartMinecraftPlayerSession201Response::getData
+                            ));
+                });
     }
 
     public CompletableFuture<Void> endPlayerSession(UUID serverId, UUID mojangId) {
@@ -190,7 +201,15 @@ public class ServerService {
             UUID serverId,
             RefreshServerHeartbeatAndOnlineMinecraftSessionsRequest request
     ) {
-        return ApiCallExecutor.data(api.refreshServerHeartbeatAndOnlineMinecraftSessions(serverId.toString(), request), RefreshServerHeartbeatAndOnlineMinecraftSessions200Response::getData);
+        return sendHeartbeat(serverId, request)
+                .exceptionallyCompose(exception -> {
+                    if (!canRecreateConfiguredServer(exception)) {
+                        return CompletableFuture.failedFuture(exception);
+                    }
+
+                    return recreateConfiguredServer(serverId)
+                            .thenCompose(server -> sendHeartbeat(server.id(), request));
+                });
     }
 
     public CompletableFuture<ServerLockdown> updateLockdown(UUID serverId, UpdateServerLockdownRequest request) {
@@ -225,25 +244,56 @@ public class ServerService {
         return ApiCallExecutor.data(api.getServerByStableName(serverName), CreateServer200Response::getData)
                 .thenApply(DomainMappers::server)
                 .exceptionallyCompose(exception -> {
-                    if (!isNotFound(exception) || serverRegistrationRequest == null) {
+                    if (!canRecreateConfiguredServer(exception)) {
                         return CompletableFuture.failedFuture(exception);
                     }
 
-                    RegisterOrUpdateServerByStableNameRequest request = Objects.requireNonNull(
-                            serverRegistrationRequest.get(),
-                            "serverRegistrationRequest returned null"
-                    );
+                    RegisterOrUpdateServerByStableNameRequest request = configuredServerRegistrationRequest();
                     if (!serverName.equals(request.getName())) {
                         return CompletableFuture.failedFuture(exception);
                     }
 
-                    return ApiCallExecutor.data(api.registerOrUpdateServerByStableName(request), CreateServer200Response::getData)
-                            .thenApply(DomainMappers::server)
-                            .thenApply(server -> {
-                                fallbackRegistrationCallback.accept(server);
-                                return server;
-                            });
+                    return registerConfiguredServer(request);
                 });
+    }
+
+    private CompletableFuture<ServerHeartbeatResponse> sendHeartbeat(
+            UUID serverId,
+            RefreshServerHeartbeatAndOnlineMinecraftSessionsRequest request
+    ) {
+        return ApiCallExecutor.data(
+                api.refreshServerHeartbeatAndOnlineMinecraftSessions(serverId.toString(), request),
+                RefreshServerHeartbeatAndOnlineMinecraftSessions200Response::getData
+        );
+    }
+
+    private CompletableFuture<InferrisServer> recreateConfiguredServer(UUID staleServerId) {
+        invalidate(staleServerId);
+        return registerConfiguredServer(configuredServerRegistrationRequest())
+                .thenApply(server -> {
+                    cache(server);
+                    return server;
+                });
+    }
+
+    private CompletableFuture<InferrisServer> registerConfiguredServer(RegisterOrUpdateServerByStableNameRequest request) {
+        return ApiCallExecutor.data(api.registerOrUpdateServerByStableName(request), CreateServer200Response::getData)
+                .thenApply(DomainMappers::server)
+                .thenApply(server -> {
+                    fallbackRegistrationCallback.accept(server);
+                    return server;
+                });
+    }
+
+    private RegisterOrUpdateServerByStableNameRequest configuredServerRegistrationRequest() {
+        return Objects.requireNonNull(
+                serverRegistrationRequest.get(),
+                "serverRegistrationRequest returned null"
+        );
+    }
+
+    private boolean canRecreateConfiguredServer(Throwable exception) {
+        return serverRegistrationRequest != null && isNotFound(exception);
     }
 
     private void cache(InferrisServer server) {

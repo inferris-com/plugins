@@ -14,6 +14,7 @@ import com.inferris.common.rest.generated.dto.ListServers200Response;
 import com.inferris.common.rest.generated.dto.RefreshServerHeartbeatAndOnlineMinecraftSessions200Response;
 import com.inferris.common.rest.generated.dto.RefreshServerHeartbeatAndOnlineMinecraftSessionsRequest;
 import com.inferris.common.rest.generated.dto.RegisterOrUpdateServerByStableNameRequest;
+import com.inferris.common.rest.generated.dto.ServerHeartbeatResponse;
 import com.inferris.common.rest.generated.dto.ReplaceServerAccessPolicyRequest;
 import com.inferris.common.rest.generated.dto.ServerResponse;
 import com.inferris.common.rest.generated.dto.StartMinecraftPlayerSession201Response;
@@ -63,6 +64,36 @@ class ServerServiceTest {
         assertEquals(1, api.registerCalls.get());
     }
 
+    @Test
+    void heartbeatRegistersConfiguredServerWhenCachedServerIdIsMissing() {
+        UUID staleServerId = UUID.randomUUID();
+        UUID recreatedServerId = UUID.randomUUID();
+        FakeServersApi api = new FakeServersApi(server("lobby", recreatedServerId));
+        AtomicReference<InferrisServer> callbackServer = new AtomicReference<>();
+        ServerService service = new ServerService(
+                api,
+                new FakePlayerSessionsApi(),
+                CacheSettings.defaults(),
+                () -> registrationRequest("lobby"),
+                callbackServer::set
+        );
+
+        ServerHeartbeatResponse response = service.heartbeat(
+                staleServerId,
+                new RefreshServerHeartbeatAndOnlineMinecraftSessionsRequest()
+                        .status(RefreshServerHeartbeatAndOnlineMinecraftSessionsRequest.StatusEnum.ONLINE)
+        ).join();
+
+        assertEquals(0, response.getMissingMojangIds().size());
+        assertEquals(2, api.heartbeatCalls.get());
+        assertEquals(recreatedServerId.toString(), api.lastHeartbeatServerId.get());
+        assertEquals(1, api.registerCalls.get());
+        assertEquals("lobby", callbackServer.get().name());
+
+        assertEquals(recreatedServerId, service.getServerByName("lobby").join().id());
+        assertEquals(0, api.getByNameCalls.get());
+    }
+
     private static RegisterOrUpdateServerByStableNameRequest registrationRequest(String name) {
         return new RegisterOrUpdateServerByStableNameRequest()
                 .name(name)
@@ -89,6 +120,8 @@ class ServerServiceTest {
         private final ServerResponse registeredServer;
         private final AtomicInteger getByNameCalls = new AtomicInteger();
         private final AtomicInteger registerCalls = new AtomicInteger();
+        private final AtomicInteger heartbeatCalls = new AtomicInteger();
+        private final AtomicReference<String> lastHeartbeatServerId = new AtomicReference<>();
 
         private FakeServersApi(ServerResponse registeredServer) {
             this.registeredServer = registeredServer;
@@ -162,7 +195,15 @@ class ServerServiceTest {
                 String serverId,
                 RefreshServerHeartbeatAndOnlineMinecraftSessionsRequest refreshServerHeartbeatAndOnlineMinecraftSessionsRequest
         ) {
-            throw new UnsupportedOperationException();
+            heartbeatCalls.incrementAndGet();
+            lastHeartbeatServerId.set(serverId);
+            if (!registeredServer.getId().toString().equals(serverId)) {
+                return new ErrorCall<>(404, "{\"error\":{\"code\":\"SERVER_NOT_FOUND\"}}");
+            }
+            return new CompletedCall<>(
+                    new RefreshServerHeartbeatAndOnlineMinecraftSessions200Response()
+                            .data(new ServerHeartbeatResponse())
+            );
         }
 
         @Override

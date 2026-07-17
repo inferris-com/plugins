@@ -1,6 +1,7 @@
 package com.inferris.common.service;
 
 import com.inferris.common.domain.server.InferrisServer;
+import com.inferris.common.rest.api.AuthorizedPlayerSessionsApi;
 import com.inferris.common.rest.generated.api.PlayerSessionsApi;
 import com.inferris.common.rest.generated.api.ServersApi;
 import com.inferris.common.rest.generated.dto.CreateServer200Response;
@@ -17,8 +18,10 @@ import com.inferris.common.rest.generated.dto.RegisterOrUpdateServerByStableName
 import com.inferris.common.rest.generated.dto.ServerHeartbeatResponse;
 import com.inferris.common.rest.generated.dto.ReplaceServerAccessPolicyRequest;
 import com.inferris.common.rest.generated.dto.ServerResponse;
-import com.inferris.common.rest.generated.dto.StartMinecraftPlayerSession201Response;
-import com.inferris.common.rest.generated.dto.StartMinecraftPlayerSessionRequest;
+import com.inferris.common.rest.generated.dto.StartMinecraftNetworkSession201Response;
+import com.inferris.common.rest.generated.dto.StartMinecraftNetworkSessionRequest;
+import com.inferris.common.rest.generated.dto.StartMinecraftServerVisit201Response;
+import com.inferris.common.rest.generated.dto.StartMinecraftServerVisitRequest;
 import com.inferris.common.rest.generated.dto.UpdateServerLockdownRequest;
 import com.inferris.common.rest.generated.dto.UpdateServerRequest;
 import okhttp3.MediaType;
@@ -46,6 +49,7 @@ class ServerServiceTest {
         ServerService service = new ServerService(
                 api,
                 new FakePlayerSessionsApi(),
+                new FakeAuthorizedPlayerSessionsApi(),
                 CacheSettings.defaults(),
                 () -> registrationRequest("lobby"),
                 callbackServer::set
@@ -73,6 +77,7 @@ class ServerServiceTest {
         ServerService service = new ServerService(
                 api,
                 new FakePlayerSessionsApi(),
+                new FakeAuthorizedPlayerSessionsApi(),
                 CacheSettings.defaults(),
                 () -> registrationRequest("lobby"),
                 callbackServer::set
@@ -224,7 +229,12 @@ class ServerServiceTest {
 
     private static class FakePlayerSessionsApi implements PlayerSessionsApi {
         @Override
-        public Call<Void> endMinecraftPlayerSession(String serverId, String mojangId) {
+        public Call<Void> endMinecraftNetworkSession(String serverId, String mojangId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Call<Void> endMinecraftServerVisit(String serverId, String mojangId) {
             throw new UnsupportedOperationException();
         }
 
@@ -244,10 +254,34 @@ class ServerServiceTest {
         }
 
         @Override
-        public Call<StartMinecraftPlayerSession201Response> startMinecraftPlayerSession(
+        public Call<StartMinecraftNetworkSession201Response> startMinecraftNetworkSession(
                 String serverId,
-                StartMinecraftPlayerSessionRequest startMinecraftPlayerSessionRequest
+                StartMinecraftNetworkSessionRequest startMinecraftNetworkSessionRequest
         ) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Call<StartMinecraftServerVisit201Response> startMinecraftServerVisit(
+                String serverId,
+                StartMinecraftServerVisitRequest startMinecraftServerVisitRequest
+        ) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    private static class FakeAuthorizedPlayerSessionsApi implements AuthorizedPlayerSessionsApi {
+        @Override
+        public Call<StartMinecraftServerVisit201Response> startMinecraftServerVisit(
+                String authorization,
+                String serverId,
+                StartMinecraftServerVisitRequest request
+        ) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public Call<Void> endMinecraftServerVisit(String authorization, String serverId, String mojangId) {
             throw new UnsupportedOperationException();
         }
     }

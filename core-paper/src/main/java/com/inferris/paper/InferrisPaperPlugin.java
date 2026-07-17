@@ -31,6 +31,11 @@ public class InferrisPaperPlugin extends JavaPlugin {
         injector = createInjector();
 
         logBootContext();
+        getServer().getMessenger().registerIncomingPluginChannel(
+                this,
+                com.inferris.common.session.SessionForwardingMessage.CHANNEL,
+                injector.getInstance(PaperPlayerSessions.class)
+        );
         registerListeners();
         registerCommands();
         injector.getInstance(PaperPunishmentRuntime.class).start();
@@ -47,6 +52,10 @@ public class InferrisPaperPlugin extends JavaPlugin {
             injector.getInstance(PaperPunishmentRuntime.class).close();
             injector.getInstance(PaperPlayerSessions.class).close();
             injector.getInstance(PaperPermissionBridge.class).close();
+            getServer().getMessenger().unregisterIncomingPluginChannel(
+                    this,
+                    com.inferris.common.session.SessionForwardingMessage.CHANNEL
+            );
         }
     }
 

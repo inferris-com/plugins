@@ -7,6 +7,7 @@ import com.inferris.common.domain.server.ServerAccessPolicy;
 import com.inferris.common.domain.server.ServerLockdown;
 import com.inferris.common.rest.ApiCallExecutor;
 import com.inferris.common.rest.InferrisApiException;
+import com.inferris.common.rest.api.AuthorizedPlayerSessionsApi;
 import com.inferris.common.rest.domain.ActorCredential;
 import com.inferris.common.rest.generated.api.PlayerSessionsApi;
 import com.inferris.common.rest.generated.api.ServersApi;
@@ -22,8 +23,11 @@ import com.inferris.common.rest.generated.dto.RefreshServerHeartbeatAndOnlineMin
 import com.inferris.common.rest.generated.dto.RegisterOrUpdateServerByStableNameRequest;
 import com.inferris.common.rest.generated.dto.ReplaceServerAccessPolicyRequest;
 import com.inferris.common.rest.generated.dto.ServerHeartbeatResponse;
-import com.inferris.common.rest.generated.dto.StartMinecraftPlayerSession201Response;
-import com.inferris.common.rest.generated.dto.StartMinecraftPlayerSessionRequest;
+import com.inferris.common.rest.generated.dto.StartMinecraftNetworkSession201Response;
+import com.inferris.common.rest.generated.dto.StartMinecraftNetworkSessionRequest;
+import com.inferris.common.rest.generated.dto.StartMinecraftServerVisit201Response;
+import com.inferris.common.rest.generated.dto.StartMinecraftServerVisitRequest;
+import com.inferris.common.rest.generated.dto.ServerVisitResponse;
 import com.inferris.common.rest.generated.dto.UpdateServerLockdownRequest;
 import com.inferris.common.rest.generated.dto.UpdateServerRequest;
 import com.inferris.common.rest.mapper.DomainMappers;
@@ -39,6 +43,7 @@ import java.util.function.Supplier;
 public class ServerService {
     private final ServersApi api;
     private final PlayerSessionsApi playerSessionsApi;
+    private final AuthorizedPlayerSessionsApi authorizedPlayerSessionsApi;
     private final Supplier<RegisterOrUpdateServerByStableNameRequest> serverRegistrationRequest;
     private final Consumer<InferrisServer> fallbackRegistrationCallback;
     private final AsyncCache<UUID, InferrisServer> serversById;
@@ -48,20 +53,27 @@ public class ServerService {
     private final AsyncCache<UUID, Optional<ServerLockdown>> activeLockdownByServerId;
     private final AsyncCache<String, Optional<ServerLockdown>> activeGlobalLockdown;
 
-    public ServerService(ServersApi api, PlayerSessionsApi playerSessionsApi, CacheSettings cacheSettings) {
-        this(api, playerSessionsApi, cacheSettings, null, _server -> {
+    public ServerService(
+            ServersApi api,
+            PlayerSessionsApi playerSessionsApi,
+            AuthorizedPlayerSessionsApi authorizedPlayerSessionsApi,
+            CacheSettings cacheSettings
+    ) {
+        this(api, playerSessionsApi, authorizedPlayerSessionsApi, cacheSettings, null, _server -> {
         });
     }
 
     public ServerService(
             ServersApi api,
             PlayerSessionsApi playerSessionsApi,
+            AuthorizedPlayerSessionsApi authorizedPlayerSessionsApi,
             CacheSettings cacheSettings,
             Supplier<RegisterOrUpdateServerByStableNameRequest> serverRegistrationRequest,
             Consumer<InferrisServer> fallbackRegistrationCallback
     ) {
         this.api = Objects.requireNonNull(api, "api");
         this.playerSessionsApi = Objects.requireNonNull(playerSessionsApi, "playerSessionsApi");
+        this.authorizedPlayerSessionsApi = Objects.requireNonNull(authorizedPlayerSessionsApi, "authorizedPlayerSessionsApi");
         this.serverRegistrationRequest = serverRegistrationRequest;
         this.fallbackRegistrationCallback = Objects.requireNonNull(fallbackRegistrationCallback, "fallbackRegistrationCallback");
         Objects.requireNonNull(cacheSettings, "cacheSettings");
@@ -175,11 +187,11 @@ public class ServerService {
         });
     }
 
-    public CompletableFuture<com.inferris.common.rest.generated.dto.PlayerSessionResponse> startPlayerSession(
+    public CompletableFuture<com.inferris.common.rest.generated.dto.NetworkSessionResponse> startNetworkSession(
             UUID serverId,
-            StartMinecraftPlayerSessionRequest request
+            StartMinecraftNetworkSessionRequest request
     ) {
-        return ApiCallExecutor.data(playerSessionsApi.startMinecraftPlayerSession(serverId.toString(), request), StartMinecraftPlayerSession201Response::getData)
+        return ApiCallExecutor.data(playerSessionsApi.startMinecraftNetworkSession(serverId.toString(), request), StartMinecraftNetworkSession201Response::getData)
                 .exceptionallyCompose(exception -> {
                     if (!canRecreateConfiguredServer(exception)) {
                         return CompletableFuture.failedFuture(exception);
@@ -187,14 +199,54 @@ public class ServerService {
 
                     return recreateConfiguredServer(serverId)
                             .thenCompose(server -> ApiCallExecutor.data(
-                                    playerSessionsApi.startMinecraftPlayerSession(server.id().toString(), request),
-                                    StartMinecraftPlayerSession201Response::getData
+                                    playerSessionsApi.startMinecraftNetworkSession(server.id().toString(), request),
+                                    StartMinecraftNetworkSession201Response::getData
                             ));
                 });
     }
 
-    public CompletableFuture<Void> endPlayerSession(UUID serverId, UUID mojangId) {
-        return ApiCallExecutor.empty(playerSessionsApi.endMinecraftPlayerSession(serverId.toString(), mojangId.toString()));
+    public CompletableFuture<Void> endNetworkSession(UUID serverId, UUID mojangId) {
+        return ApiCallExecutor.empty(playerSessionsApi.endMinecraftNetworkSession(serverId.toString(), mojangId.toString()));
+    }
+
+    public CompletableFuture<ServerVisitResponse> startServerVisit(
+            ActorCredential credential,
+            UUID serverId,
+            StartMinecraftServerVisitRequest request
+    ) {
+        Objects.requireNonNull(credential, "credential");
+        return ApiCallExecutor.data(
+                        authorizedPlayerSessionsApi.startMinecraftServerVisit(
+                                credential.authorizationHeader(),
+                                serverId.toString(),
+                                request
+                        ),
+                        StartMinecraftServerVisit201Response::getData
+                )
+                .exceptionallyCompose(exception -> {
+                    if (!canRecreateConfiguredServer(exception)) {
+                        return CompletableFuture.failedFuture(exception);
+                    }
+
+                    return recreateConfiguredServer(serverId)
+                            .thenCompose(server -> ApiCallExecutor.data(
+                                    authorizedPlayerSessionsApi.startMinecraftServerVisit(
+                                            credential.authorizationHeader(),
+                                            server.id().toString(),
+                                            request
+                                    ),
+                                    StartMinecraftServerVisit201Response::getData
+                            ));
+                });
+    }
+
+    public CompletableFuture<Void> endServerVisit(ActorCredential credential, UUID serverId, UUID mojangId) {
+        Objects.requireNonNull(credential, "credential");
+        return ApiCallExecutor.empty(authorizedPlayerSessionsApi.endMinecraftServerVisit(
+                credential.authorizationHeader(),
+                serverId.toString(),
+                mojangId.toString()
+        ));
     }
 
     public CompletableFuture<ServerHeartbeatResponse> heartbeat(

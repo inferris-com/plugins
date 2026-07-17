@@ -19,6 +19,7 @@ import com.inferris.velocity.config.InferrisVelocityConfig;
 import com.inferris.velocity.di.InferrisVelocityModule;
 import com.inferris.velocity.listener.PlayerJoinListener;
 import com.inferris.velocity.listener.PunishmentEnforcementListener;
+import com.inferris.velocity.listener.SessionForwardingListener;
 import com.inferris.velocity.permission.VelocityPermissionBridge;
 import com.inferris.velocity.runtime.VelocityPunishmentRuntime;
 import com.inferris.velocity.runtime.VelocityPlayerSessions;
@@ -69,6 +70,7 @@ public class InferrisApp {
     @Subscribe
     public void onProxyInitialize(ProxyInitializeEvent event) {
         logBootContext();
+        server.getChannelRegistrar().register(SessionForwardingListener.CHANNEL);
         registerListeners();
         registerCommands();
         injector.getInstance(VelocityPunishmentRuntime.class).start();
@@ -91,6 +93,7 @@ public class InferrisApp {
         server.getEventManager().register(this, injector.getInstance(PlayerJoinListener.class));
         server.getEventManager().register(this, injector.getInstance(PunishmentEnforcementListener.class));
         server.getEventManager().register(this, injector.getInstance(com.inferris.velocity.listener.ServerAccessListener.class));
+        server.getEventManager().register(this, injector.getInstance(SessionForwardingListener.class));
         server.getEventManager().register(this, injector.getInstance(VelocityPermissionBridge.class));
     }
 

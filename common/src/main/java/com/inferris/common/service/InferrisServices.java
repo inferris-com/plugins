@@ -61,7 +61,14 @@ public class InferrisServices {
                 new CatalogService(restClient.groups(), restClient.ranks(), restClient.badges(), restClient.servers(), cacheSettings),
                 new PermissionService(restClient.permissions(), cacheSettings),
                 new PlayerService(restClient.players(), cacheSettings),
-                new ServerService(restClient.servers(), restClient.playerSessions(), cacheSettings, serverRegistrationRequest, fallbackRegistrationCallback),
+                new ServerService(
+                        restClient.servers(),
+                        restClient.playerSessions(),
+                        restClient.authorizedPlayerSessions(),
+                        cacheSettings,
+                        serverRegistrationRequest,
+                        fallbackRegistrationCallback
+                ),
                 new PunishmentService(restClient.punishments(), cacheSettings),
                 new ChatMessageService(restClient.chatMessages()),
                 new ReportService(restClient.reports())

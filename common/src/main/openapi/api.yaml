@@ -33,13 +33,28 @@ components:
         role:
           type: "string"
           enum:
-            - "admin"
             - "moderator"
+            - "admin"
         actorId:
           type:
             - "string"
             - "null"
           format: "uuid"
+        accountState:
+          type: "string"
+          enum:
+            - "active"
+            - "suspended"
+            - "disabled"
+            - "verify_email"
+        accountSecurityLock:
+          type:
+            - "string"
+            - "null"
+          enum:
+            - "change_password"
+            - "reset_password"
+            - null
         privilegedRole:
           type:
             - "string"
@@ -57,6 +72,8 @@ components:
         - "email"
         - "role"
         - "actorId"
+        - "accountState"
+        - "accountSecurityLock"
         - "privilegedRole"
     ApiErrorEnvelope:
       type: "object"
@@ -118,6 +135,21 @@ components:
             - "string"
             - "null"
           format: "uuid"
+        accountState:
+          type: "string"
+          enum:
+            - "active"
+            - "suspended"
+            - "disabled"
+            - "verify_email"
+        accountSecurityLock:
+          type:
+            - "string"
+            - "null"
+          enum:
+            - "change_password"
+            - "reset_password"
+            - null
         linkedActor:
           type:
             - "object"
@@ -163,14 +195,6 @@ components:
             - "role"
             - "title"
             - "status"
-        accountState:
-          type: "string"
-          enum:
-            - "active"
-            - "suspended"
-            - "disabled"
-            - "verify_email"
-            - "reset_password"
         passwordSecurity:
           "$ref": "#/components/schemas/PasswordSecurityCue"
         createdAtMs:
@@ -185,9 +209,10 @@ components:
         - "email"
         - "role"
         - "actorId"
+        - "accountState"
+        - "accountSecurityLock"
         - "linkedActor"
         - "privileged"
-        - "accountState"
         - "passwordSecurity"
         - "createdAtMs"
         - "updatedAtMs"
@@ -338,6 +363,160 @@ components:
         - "cssClass"
         - "isActive"
         - "createdAtMs"
+    ArgusDmConversationResponse:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        title:
+          type: "string"
+        ownerArgusUserId:
+          type:
+            - "string"
+            - "null"
+          format: "uuid"
+        participants:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/ArgusDmParticipantResponse"
+        isUnread:
+          type: "boolean"
+        unreadMessageCount:
+          type: "integer"
+          minimum: 0
+        lastReadAtMs:
+          type:
+            - "string"
+            - "null"
+        latestMessage:
+          type:
+            - "object"
+            - "null"
+          properties:
+            id:
+              type: "string"
+              format: "uuid"
+            authorArgusUserId:
+              type:
+                - "string"
+                - "null"
+              format: "uuid"
+            body:
+              type:
+                - "string"
+                - "null"
+            isDeleted:
+              type: "boolean"
+            createdAtMs:
+              type: "string"
+          required:
+            - "id"
+            - "authorArgusUserId"
+            - "body"
+            - "isDeleted"
+            - "createdAtMs"
+        createdAtMs:
+          type: "string"
+        updatedAtMs:
+          type:
+            - "string"
+            - "null"
+      required:
+        - "id"
+        - "title"
+        - "ownerArgusUserId"
+        - "participants"
+        - "isUnread"
+        - "unreadMessageCount"
+        - "lastReadAtMs"
+        - "latestMessage"
+        - "createdAtMs"
+        - "updatedAtMs"
+    ArgusDmParticipantResponse:
+      type: "object"
+      properties:
+        argusUserId:
+          type: "string"
+          format: "uuid"
+        username:
+          type: "string"
+        role:
+          type: "string"
+          enum:
+            - "moderator"
+            - "admin"
+        invitedByArgusUserId:
+          type:
+            - "string"
+            - "null"
+          format: "uuid"
+        joinedAtMs:
+          type: "string"
+        lastReadAtMs:
+          type:
+            - "string"
+            - "null"
+      required:
+        - "argusUserId"
+        - "username"
+        - "role"
+        - "invitedByArgusUserId"
+        - "joinedAtMs"
+        - "lastReadAtMs"
+    ArgusDmUnreadCountResponse:
+      type: "object"
+      properties:
+        unreadConversations:
+          type: "integer"
+          minimum: 0
+      required:
+        - "unreadConversations"
+    ArgusDmMessageResponse:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        conversationId:
+          type: "string"
+          format: "uuid"
+        authorArgusUserId:
+          type:
+            - "string"
+            - "null"
+          format: "uuid"
+        body:
+          type:
+            - "string"
+            - "null"
+        isDeleted:
+          type: "boolean"
+        createdAtMs:
+          type: "string"
+        editedAtMs:
+          type:
+            - "string"
+            - "null"
+        deletedAtMs:
+          type:
+            - "string"
+            - "null"
+        deletedByArgusUserId:
+          type:
+            - "string"
+            - "null"
+          format: "uuid"
+      required:
+        - "id"
+        - "conversationId"
+        - "authorArgusUserId"
+        - "body"
+        - "isDeleted"
+        - "createdAtMs"
+        - "editedAtMs"
+        - "deletedAtMs"
+        - "deletedByArgusUserId"
     ArgusUserResponse:
       type: "object"
       properties:
@@ -366,7 +545,14 @@ components:
             - "suspended"
             - "disabled"
             - "verify_email"
+        accountSecurityLock:
+          type:
+            - "string"
+            - "null"
+          enum:
+            - "change_password"
             - "reset_password"
+            - null
         createdAtMs:
           type: "string"
         updatedAtMs:
@@ -380,6 +566,7 @@ components:
         - "role"
         - "actorId"
         - "accountState"
+        - "accountSecurityLock"
         - "createdAtMs"
         - "updatedAtMs"
     AuditLogResponse:
@@ -836,7 +1023,7 @@ components:
         - "assignedAtMs"
         - "assignedByActorId"
         - "source"
-    PlayerSessionDetailsResponse:
+    NetworkSessionDetailsResponse:
       type: "object"
       properties:
         id:
@@ -853,11 +1040,25 @@ components:
         actorId:
           type: "string"
           format: "uuid"
-        serverId:
+        proxyServerId:
           type: "string"
           format: "uuid"
-        serverName:
+        proxyServerName:
           type: "string"
+        currentBackendServerId:
+          type:
+            - "string"
+            - "null"
+          format: "uuid"
+        currentBackendServerName:
+          type:
+            - "string"
+            - "null"
+        currentServerVisitId:
+          type:
+            - "string"
+            - "null"
+          format: "uuid"
         isLive:
           type: "boolean"
         connectedAtMs:
@@ -882,8 +1083,11 @@ components:
         - "playerUsername"
         - "playerMojangId"
         - "actorId"
-        - "serverId"
-        - "serverName"
+        - "proxyServerId"
+        - "proxyServerName"
+        - "currentBackendServerId"
+        - "currentBackendServerName"
+        - "currentServerVisitId"
         - "isLive"
         - "connectedAtMs"
         - "disconnectedAtMs"
@@ -1012,7 +1216,7 @@ components:
         - "isActive"
         - "startedAtMs"
         - "endsAtMs"
-    PlayerSessionResponse:
+    NetworkSessionResponse:
       type: "object"
       properties:
         playerId:
@@ -1024,10 +1228,10 @@ components:
         mojangId:
           type: "string"
           format: "uuid"
-        serverId:
+        proxyServerId:
           type: "string"
           format: "uuid"
-        sessionEventId:
+        networkSessionId:
           type: "string"
           format: "uuid"
         token:
@@ -1038,10 +1242,38 @@ components:
         - "playerId"
         - "actorId"
         - "mojangId"
-        - "serverId"
-        - "sessionEventId"
+        - "proxyServerId"
+        - "networkSessionId"
         - "token"
         - "expiresAtMs"
+    ServerVisitResponse:
+      type: "object"
+      properties:
+        playerId:
+          type: "string"
+          format: "uuid"
+        actorId:
+          type: "string"
+          format: "uuid"
+        mojangId:
+          type: "string"
+          format: "uuid"
+        networkSessionId:
+          type: "string"
+          format: "uuid"
+        serverId:
+          type: "string"
+          format: "uuid"
+        serverVisitId:
+          type: "string"
+          format: "uuid"
+      required:
+        - "playerId"
+        - "actorId"
+        - "mojangId"
+        - "networkSessionId"
+        - "serverId"
+        - "serverVisitId"
     ServerHeartbeatResponse:
       type: "object"
       properties:
@@ -2008,7 +2240,71 @@ paths:
                   maxLength: 256
                 newPassword:
                   type: "string"
-                  minLength: 12
+                  minLength: 3
+                  maxLength: 256
+              required:
+                - "currentPassword"
+                - "newPassword"
+              additionalProperties: false
+      responses:
+        "200":
+          description: "Successful response"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  data:
+                    "$ref": "#/components/schemas/PasswordChangeResponse"
+                required:
+                  - "data"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+  "/account/security-lock/change-password":
+    post:
+      tags:
+        - "Account"
+      security:
+        - bearerAuth:
+            []
+      summary: "Change the current Argus account password and clear an active change-password security lock"
+      operationId: "changeAccountPasswordSecurityLock"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                currentPassword:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 256
+                newPassword:
+                  type: "string"
+                  minLength: 3
                   maxLength: 256
               required:
                 - "currentPassword"
@@ -2954,6 +3250,661 @@ paths:
             "application/json":
               schema:
                 "$ref": "#/components/schemas/ApiErrorEnvelope"
+  "/argus-dms":
+    get:
+      tags:
+        - "Argus DMs"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "List Argus DM conversations"
+      operationId: "listArgusDmConversations"
+      parameters:
+        - schema:
+            type: "integer"
+            minimum: 1
+            maximum: 100
+            default: 25
+          required: false
+          name: "limit"
+          in: "query"
+        - schema:
+            type:
+              - "integer"
+              - "null"
+            minimum: 0
+            default: 0
+          required: false
+          name: "offset"
+          in: "query"
+      responses:
+        "200":
+          description: "Successful list response"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  data:
+                    type: "array"
+                    items:
+                      "$ref": "#/components/schemas/ArgusDmConversationResponse"
+                  meta:
+                    type: "object"
+                    properties:
+                      count:
+                        type: "integer"
+                        minimum: 0
+                    required:
+                      - "count"
+                required:
+                  - "data"
+                  - "meta"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+    post:
+      tags:
+        - "Argus DMs"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "Create an Argus DM conversation"
+      operationId: "createArgusDmConversation"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                title:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 160
+                recipientArgusUserIds:
+                  type: "array"
+                  items:
+                    type: "string"
+                  minItems: 1
+                  maxItems: 50
+                body:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 10000
+              required:
+                - "title"
+                - "recipientArgusUserIds"
+              additionalProperties: false
+      responses:
+        "201":
+          description: "Argus DM conversation created"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  data:
+                    "$ref": "#/components/schemas/ArgusDmConversationResponse"
+                required:
+                  - "data"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+  "/argus-dms/unread-count":
+    get:
+      tags:
+        - "Argus DMs"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "Get Argus DM unread conversation count"
+      operationId: "getArgusDmUnreadCount"
+      responses:
+        "200":
+          description: "Successful response"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  data:
+                    "$ref": "#/components/schemas/ArgusDmUnreadCountResponse"
+                required:
+                  - "data"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+  "/argus-dms/{conversationId}":
+    get:
+      tags:
+        - "Argus DMs"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "Get an Argus DM conversation"
+      operationId: "getArgusDmConversation"
+      parameters:
+        - schema:
+            type: "string"
+          required: true
+          name: "conversationId"
+          in: "path"
+      responses:
+        "200":
+          description: "Successful response"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  data:
+                    "$ref": "#/components/schemas/ArgusDmConversationResponse"
+                required:
+                  - "data"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+    patch:
+      tags:
+        - "Argus DMs"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "Update an Argus DM conversation"
+      operationId: "updateArgusDmConversation"
+      parameters:
+        - schema:
+            type: "string"
+          required: true
+          name: "conversationId"
+          in: "path"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                title:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 160
+                addRecipientArgusUserIds:
+                  type: "array"
+                  items:
+                    type: "string"
+                  minItems: 1
+                  maxItems: 50
+              additionalProperties: false
+      responses:
+        "200":
+          description: "Successful response"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  data:
+                    "$ref": "#/components/schemas/ArgusDmConversationResponse"
+                required:
+                  - "data"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+  "/argus-dms/{conversationId}/leave":
+    post:
+      tags:
+        - "Argus DMs"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "Leave an Argus DM conversation"
+      operationId: "leaveArgusDmConversation"
+      parameters:
+        - schema:
+            type: "string"
+          required: true
+          name: "conversationId"
+          in: "path"
+      responses:
+        "204":
+          description: "Argus DM conversation left"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+  "/argus-dms/{conversationId}/read":
+    post:
+      tags:
+        - "Argus DMs"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "Mark an Argus DM conversation read"
+      operationId: "markArgusDmConversationRead"
+      parameters:
+        - schema:
+            type: "string"
+          required: true
+          name: "conversationId"
+          in: "path"
+      responses:
+        "204":
+          description: "Argus DM conversation marked read"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+  "/argus-dms/{conversationId}/messages":
+    get:
+      tags:
+        - "Argus DMs"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "List Argus DM messages"
+      operationId: "listArgusDmMessages"
+      parameters:
+        - schema:
+            type: "string"
+          required: true
+          name: "conversationId"
+          in: "path"
+      responses:
+        "200":
+          description: "Successful list response"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  data:
+                    type: "array"
+                    items:
+                      "$ref": "#/components/schemas/ArgusDmMessageResponse"
+                  meta:
+                    type: "object"
+                    properties:
+                      count:
+                        type: "integer"
+                        minimum: 0
+                    required:
+                      - "count"
+                required:
+                  - "data"
+                  - "meta"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+    post:
+      tags:
+        - "Argus DMs"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "Create an Argus DM message"
+      operationId: "createArgusDmMessage"
+      parameters:
+        - schema:
+            type: "string"
+          required: true
+          name: "conversationId"
+          in: "path"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                body:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 10000
+              required:
+                - "body"
+              additionalProperties: false
+      responses:
+        "201":
+          description: "Argus DM message created"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  data:
+                    "$ref": "#/components/schemas/ArgusDmMessageResponse"
+                required:
+                  - "data"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+  "/argus-dms/{conversationId}/messages/{messageId}":
+    patch:
+      tags:
+        - "Argus DMs"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "Update an Argus DM message"
+      operationId: "updateArgusDmMessage"
+      parameters:
+        - schema:
+            type: "string"
+          required: true
+          name: "conversationId"
+          in: "path"
+        - schema:
+            type: "string"
+          required: true
+          name: "messageId"
+          in: "path"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                body:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 10000
+              required:
+                - "body"
+              additionalProperties: false
+      responses:
+        "200":
+          description: "Successful response"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  data:
+                    "$ref": "#/components/schemas/ArgusDmMessageResponse"
+                required:
+                  - "data"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+    delete:
+      tags:
+        - "Argus DMs"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "Delete an Argus DM message"
+      operationId: "deleteArgusDmMessage"
+      parameters:
+        - schema:
+            type: "string"
+          required: true
+          name: "conversationId"
+          in: "path"
+        - schema:
+            type: "string"
+          required: true
+          name: "messageId"
+          in: "path"
+      responses:
+        "204":
+          description: "Argus DM message deleted"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
   "/argus-users":
     get:
       tags:
@@ -2998,7 +3949,6 @@ paths:
               - "suspended"
               - "disabled"
               - "verify_email"
-              - "reset_password"
           required: false
           name: "accountState"
           in: "query"
@@ -3096,7 +4046,6 @@ paths:
                     - "suspended"
                     - "disabled"
                     - "verify_email"
-                    - "reset_password"
                   default: "active"
               required:
                 - "username"
@@ -3242,7 +4191,6 @@ paths:
                     - "suspended"
                     - "disabled"
                     - "verify_email"
-                    - "reset_password"
                   default: "active"
               additionalProperties: false
       responses:
@@ -3310,6 +4258,80 @@ paths:
                     "$ref": "#/components/schemas/ArgusUserResponse"
                 required:
                   - "data"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+  "/argus-users/resolve":
+    get:
+      tags:
+        - "Argus Users"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "Resolve Argus users"
+      operationId: "resolveArgusUsers"
+      parameters:
+        - schema:
+            type: "string"
+            minLength: 1
+            maxLength: 100
+          required: true
+          name: "q"
+          in: "query"
+        - schema:
+            type: "integer"
+            minimum: 1
+            maximum: 50
+            default: 10
+          required: false
+          name: "limit"
+          in: "query"
+      responses:
+        "200":
+          description: "Successful list response"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  data:
+                    type: "array"
+                    items:
+                      "$ref": "#/components/schemas/ArgusUserResponse"
+                  meta:
+                    type: "object"
+                    properties:
+                      count:
+                        type: "integer"
+                        minimum: 0
+                    required:
+                      - "count"
+                required:
+                  - "data"
+                  - "meta"
         "400":
           description: "Bad request"
           content:
@@ -5560,7 +6582,7 @@ paths:
                   data:
                     type: "array"
                     items:
-                      "$ref": "#/components/schemas/PlayerSessionDetailsResponse"
+                      "$ref": "#/components/schemas/NetworkSessionDetailsResponse"
                   meta:
                     type: "object"
                     properties:
@@ -5648,7 +6670,7 @@ paths:
                   data:
                     type: "array"
                     items:
-                      "$ref": "#/components/schemas/PlayerSessionDetailsResponse"
+                      "$ref": "#/components/schemas/NetworkSessionDetailsResponse"
                   meta:
                     type: "object"
                     properties:
@@ -5711,7 +6733,7 @@ paths:
                 type: "object"
                 properties:
                   data:
-                    "$ref": "#/components/schemas/PlayerSessionDetailsResponse"
+                    "$ref": "#/components/schemas/NetworkSessionDetailsResponse"
                 required:
                   - "data"
         "400":
@@ -6592,7 +7614,7 @@ paths:
             "application/json":
               schema:
                 "$ref": "#/components/schemas/ApiErrorEnvelope"
-  "/servers/{serverId}/player-sessions":
+  "/servers/{serverId}/network-sessions":
     post:
       tags:
         - "Player Sessions"
@@ -6601,8 +7623,8 @@ paths:
             []
         - apiKeyAuth:
             []
-      summary: "Start a Minecraft player session"
-      operationId: "startMinecraftPlayerSession"
+      summary: "Start a Minecraft network session"
+      operationId: "startMinecraftNetworkSession"
       parameters:
         - schema:
             type: "string"
@@ -6629,14 +7651,85 @@ paths:
               additionalProperties: false
       responses:
         "201":
-          description: "Player session started"
+          description: "Network session started"
           content:
             "application/json":
               schema:
                 type: "object"
                 properties:
                   data:
-                    "$ref": "#/components/schemas/PlayerSessionResponse"
+                    "$ref": "#/components/schemas/NetworkSessionResponse"
+                required:
+                  - "data"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+  "/servers/{serverId}/server-visits":
+    post:
+      tags:
+        - "Player Sessions"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "Start a Minecraft backend server visit"
+      operationId: "startMinecraftServerVisit"
+      parameters:
+        - schema:
+            type: "string"
+          required: true
+          name: "serverId"
+          in: "path"
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema:
+              type: "object"
+              properties:
+                mojangId:
+                  type: "string"
+                  minLength: 1
+                username:
+                  type: "string"
+                  minLength: 1
+                  maxLength: 32
+              required:
+                - "mojangId"
+                - "username"
+              additionalProperties: false
+      responses:
+        "201":
+          description: "Server visit started"
+          content:
+            "application/json":
+              schema:
+                type: "object"
+                properties:
+                  data:
+                    "$ref": "#/components/schemas/ServerVisitResponse"
                 required:
                   - "data"
         "400":
@@ -7271,7 +8364,7 @@ paths:
             "application/json":
               schema:
                 "$ref": "#/components/schemas/ApiErrorEnvelope"
-  "/servers/{serverId}/player-sessions/{mojangId}":
+  "/servers/{serverId}/network-sessions/{mojangId}":
     delete:
       tags:
         - "Player Sessions"
@@ -7280,8 +8373,58 @@ paths:
             []
         - apiKeyAuth:
             []
-      summary: "End a Minecraft player session"
-      operationId: "endMinecraftPlayerSession"
+      summary: "End a Minecraft network session"
+      operationId: "endMinecraftNetworkSession"
+      parameters:
+        - schema:
+            type: "string"
+          required: true
+          name: "serverId"
+          in: "path"
+        - schema:
+            type: "string"
+            minLength: 1
+          required: true
+          name: "mojangId"
+          in: "path"
+      responses:
+        "204":
+          description: "No content"
+        "400":
+          description: "Bad request"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "401":
+          description: "Unauthorized"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "403":
+          description: "Forbidden"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+        "404":
+          description: "Not found"
+          content:
+            "application/json":
+              schema:
+                "$ref": "#/components/schemas/ApiErrorEnvelope"
+  "/servers/{serverId}/server-visits/{mojangId}":
+    delete:
+      tags:
+        - "Player Sessions"
+      security:
+        - bearerAuth:
+            []
+        - apiKeyAuth:
+            []
+      summary: "End a Minecraft backend server visit"
+      operationId: "endMinecraftServerVisit"
       parameters:
         - schema:
             type: "string"

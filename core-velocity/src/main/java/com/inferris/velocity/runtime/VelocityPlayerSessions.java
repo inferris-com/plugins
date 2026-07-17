@@ -3,7 +3,7 @@ package com.inferris.velocity.runtime;
 import com.google.inject.Inject;
 import com.inferris.common.rest.domain.ActorCredential;
 import com.inferris.common.rest.generated.dto.RefreshServerHeartbeatAndOnlineMinecraftSessionsRequest;
-import com.inferris.common.rest.generated.dto.StartMinecraftPlayerSessionRequest;
+import com.inferris.common.rest.generated.dto.StartMinecraftNetworkSessionRequest;
 import com.inferris.common.service.ServerHeartbeatMetrics;
 import com.inferris.common.service.ServerService;
 import com.inferris.velocity.config.InferrisVelocityConfig;
@@ -71,9 +71,9 @@ public class VelocityPlayerSessions implements AutoCloseable {
         }
 
         return pendingStarts.computeIfAbsent(mojangId, _id -> currentServerId()
-                .thenCompose(serverId -> servers.startPlayerSession(
+                .thenCompose(serverId -> servers.startNetworkSession(
                                 serverId,
-                                new StartMinecraftPlayerSessionRequest()
+                                new StartMinecraftNetworkSessionRequest()
                                         .mojangId(mojangId.toString())
                                         .username(player.getUsername())
                         )
@@ -99,9 +99,9 @@ public class VelocityPlayerSessions implements AutoCloseable {
         pendingStarts.remove(mojangId);
         credentials.remove(mojangId);
         return currentServerId()
-                .thenCompose(serverId -> servers.endPlayerSession(serverId, mojangId))
+                .thenCompose(serverId -> servers.endNetworkSession(serverId, mojangId))
                 .exceptionallyAsync(exception -> {
-                    logger.warn("Failed to end Inferris player session for {}.", mojangId, exception);
+                    logger.warn("Failed to end Inferris network session for {}.", mojangId, exception);
                     return null;
                 }, executor);
     }
@@ -129,7 +129,7 @@ public class VelocityPlayerSessions implements AutoCloseable {
                     }
                 }, executor)
                 .exceptionallyAsync(exception -> {
-                    logger.warn("Failed to send Inferris player session heartbeat.", exception);
+                    logger.warn("Failed to send Inferris network session heartbeat.", exception);
                     return null;
                 }, executor);
     }
@@ -146,9 +146,9 @@ public class VelocityPlayerSessions implements AutoCloseable {
         pendingStarts.clear();
         credentials.clear();
         for (UUID mojangId : openSessions) {
-            currentServerId().thenCompose(serverId -> servers.endPlayerSession(serverId, mojangId))
+            currentServerId().thenCompose(serverId -> servers.endNetworkSession(serverId, mojangId))
                     .exceptionallyAsync(exception -> {
-                        logger.warn("Failed to close Inferris player session for {}.", mojangId, exception);
+                        logger.warn("Failed to close Inferris network session for {}.", mojangId, exception);
                         return null;
                     }, executor);
         }

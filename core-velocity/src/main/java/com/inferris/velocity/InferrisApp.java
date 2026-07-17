@@ -70,7 +70,6 @@ public class InferrisApp {
     @Subscribe
     public void onProxyInitialize(ProxyInitializeEvent event) {
         logBootContext();
-        server.getChannelRegistrar().register(SessionForwardingListener.CHANNEL);
         registerListeners();
         registerCommands();
         injector.getInstance(VelocityPunishmentRuntime.class).start();

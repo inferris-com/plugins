@@ -1,6 +1,6 @@
 package com.inferris.common.service;
 
-import com.inferris.common.rest.generated.dto.RefreshServerHeartbeatAndOnlineMinecraftSessionsRequestMetrics;
+import com.inferris.common.rest.generated.dto.RecordServerInstanceMetricsRequest;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -10,12 +10,12 @@ public final class ServerHeartbeatMetrics {
     private ServerHeartbeatMetrics() {
     }
 
-    public static RefreshServerHeartbeatAndOnlineMinecraftSessionsRequestMetrics create(
+    public static RecordServerInstanceMetricsRequest create(
             int onlinePlayerCount,
             Integer maxPlayers
     ) {
-        RefreshServerHeartbeatAndOnlineMinecraftSessionsRequestMetrics metrics =
-                new RefreshServerHeartbeatAndOnlineMinecraftSessionsRequestMetrics()
+        RecordServerInstanceMetricsRequest metrics =
+                new RecordServerInstanceMetricsRequest()
                         .onlinePlayerCount(nonNegative(onlinePlayerCount));
         if (maxPlayers != null) {
             metrics.maxPlayers(nonNegative(maxPlayers));
@@ -23,8 +23,8 @@ public final class ServerHeartbeatMetrics {
         return withJvm(metrics);
     }
 
-    public static RefreshServerHeartbeatAndOnlineMinecraftSessionsRequestMetrics withJvm(
-            RefreshServerHeartbeatAndOnlineMinecraftSessionsRequestMetrics metrics
+    public static RecordServerInstanceMetricsRequest withJvm(
+            RecordServerInstanceMetricsRequest metrics
     ) {
         Runtime runtime = Runtime.getRuntime();
         Integer heapUsedBytes = integerMetric(runtime.totalMemory() - runtime.freeMemory());

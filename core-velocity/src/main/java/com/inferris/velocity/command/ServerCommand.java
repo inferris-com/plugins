@@ -60,14 +60,11 @@ public class ServerCommand implements SimpleCommand {
                     List<InferrisServer> sorted = registered.stream()
                             .sorted(Comparator.comparing(InferrisServer::environment).thenComparing(InferrisServer::name))
                             .toList();
-                    long online = sorted.stream().filter(server -> "online".equals(server.status())).count();
                     List<Component> lines = new ArrayList<>();
                     lines.add(CommandStyle.header("Network"));
-                    lines.add(CommandStyle.line("Registered", sorted.size() + " servers, " + online + " online"));
+                    lines.add(CommandStyle.line("Registered", sorted.size() + " servers"));
                     for (InferrisServer server : sorted) {
                         lines.add(CommandStyle.bullet(Component.text()
-                                .append(statusChip(server.status()))
-                                .append(Component.text(" "))
                                 .append(Component.text(server.name(), CommandStyle.PRIMARY))
                                 .append(Component.text(" "))
                                 .append(CommandStyle.chip(server.type(), NamedTextColor.GRAY))
@@ -75,8 +72,6 @@ public class ServerCommand implements SimpleCommand {
                                 .append(CommandStyle.chip(server.environment(), NamedTextColor.DARK_AQUA))
                                 .append(Component.text(" "))
                                 .append(CommandStyle.keyValue("port", server.port()))
-                                .append(Component.text(" "))
-                                .append(CommandStyle.keyValue("version", server.version()))
                                 .build()));
                     }
                     invocation.source().sendMessage(CommandStyle.lines(lines));
@@ -111,10 +106,7 @@ public class ServerCommand implements SimpleCommand {
                             CommandStyle.header("Server " + server.name()),
                             CommandStyle.line("ID", server.id()),
                             CommandStyle.line("Type", server.type() + " / " + server.environment()),
-                            CommandStyle.line("Status", server.status()),
                             CommandStyle.line("Port", server.port()),
-                            CommandStyle.line("Version", server.version()),
-                            CommandStyle.line("Last heartbeat", server.lastHeartbeatAtMs()),
                             CommandStyle.line(
                             "Access",
                             view.access().mode() + accessDetail(view.access())
@@ -135,10 +127,6 @@ public class ServerCommand implements SimpleCommand {
         } catch (IllegalArgumentException ignored) {
             return servers.getServerByName(target);
         }
-    }
-
-    private static Component statusChip(String status) {
-        return CommandStyle.chip(status, "online".equals(status) ? CommandStyle.GOOD : CommandStyle.BAD);
     }
 
     private static String accessDetail(ServerAccessPolicy access) {

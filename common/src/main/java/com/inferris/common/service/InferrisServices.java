@@ -63,8 +63,8 @@ public class InferrisServices {
                 new PlayerService(restClient.players(), cacheSettings),
                 new ServerService(
                         restClient.servers(),
-                        restClient.playerSessions(),
-                        restClient.authorizedPlayerSessions(),
+                        restClient.serverInstances(),
+                        restClient.authorizedServerInstances(),
                         cacheSettings,
                         serverRegistrationRequest,
                         fallbackRegistrationCallback

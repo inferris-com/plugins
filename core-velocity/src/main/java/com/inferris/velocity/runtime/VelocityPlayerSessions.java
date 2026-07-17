@@ -2,19 +2,24 @@ package com.inferris.velocity.runtime;
 
 import com.google.inject.Inject;
 import com.inferris.common.rest.domain.ActorCredential;
-import com.inferris.common.rest.generated.dto.RefreshServerHeartbeatAndOnlineMinecraftSessionsRequest;
-import com.inferris.common.rest.generated.dto.StartMinecraftNetworkSessionRequest;
+import com.inferris.common.rest.generated.dto.RecordServerInstanceEventRequest;
+import com.inferris.common.rest.generated.dto.RecordServerInstanceMetricsRequest;
+import com.inferris.common.rest.generated.dto.RefreshServerInstanceHeartbeatRequest;
+import com.inferris.common.rest.generated.dto.ReconcileServerInstancePresenceRequest;
 import com.inferris.common.service.ServerHeartbeatMetrics;
+import com.inferris.common.service.ServerInstanceSession;
 import com.inferris.common.service.ServerService;
 import com.inferris.velocity.config.InferrisVelocityConfig;
 import com.inferris.velocity.di.InferrisPlugin;
 import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
+import com.velocitypowered.api.proxy.server.RegisteredServer;
 import com.velocitypowered.api.scheduler.ScheduledTask;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,8 +27,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class VelocityPlayerSessions implements AutoCloseable {
+    private static final int HEARTBEAT_INTERVAL_MS = 60_000;
+
     private final Object plugin;
     private final ProxyServer proxy;
     private final Logger logger;
@@ -32,6 +40,9 @@ public class VelocityPlayerSessions implements AutoCloseable {
     private final VelocityTaskExecutor executor;
     private final ConcurrentMap<UUID, ActorCredential> credentials = new ConcurrentHashMap<>();
     private final ConcurrentMap<UUID, CompletableFuture<ActorCredential>> pendingStarts = new ConcurrentHashMap<>();
+    private final AtomicInteger nextEventSequence = new AtomicInteger(1);
+    private volatile CompletableFuture<ServerInstanceSession> instance;
+    private volatile CompletableFuture<Void> eventTail = CompletableFuture.completedFuture(null);
     private volatile ScheduledTask heartbeatTask;
 
     @Inject
@@ -52,6 +63,7 @@ public class VelocityPlayerSessions implements AutoCloseable {
     }
 
     public void startHeartbeat() {
+        instance();
         if (heartbeatTask != null) {
             return;
         }
@@ -71,15 +83,17 @@ public class VelocityPlayerSessions implements AutoCloseable {
         }
 
         return pendingStarts.computeIfAbsent(mojangId, _id -> currentServerId()
-                .thenCompose(serverId -> servers.startNetworkSession(
-                                serverId,
-                                new StartMinecraftNetworkSessionRequest()
-                                        .mojangId(mojangId.toString())
-                                        .username(player.getUsername())
+                .thenCompose(serverId -> recordEvent(
+                        RecordServerInstanceEventRequest.TypeEnum.NETWORK_SESSION_STARTED,
+                        "network-start-" + mojangId + "-" + System.currentTimeMillis(),
+                        Map.of(
+                                "mojangId", mojangId.toString(),
+                                "username", player.getUsername(),
+                                "proxyServerId", serverId.toString()
                         )
-                )
-                .thenApply(response -> {
-                    ActorCredential credential = new ActorCredential(response.getToken());
+                ))
+                .thenApply(_ignored -> {
+                    ActorCredential credential = new ActorCredential(mojangId.toString());
                     credentials.put(mojangId, credential);
                     return credential;
                 })
@@ -95,41 +109,60 @@ public class VelocityPlayerSessions implements AutoCloseable {
         return Optional.ofNullable(credentials.get(mojangId));
     }
 
+    public CompletableFuture<Void> connectBackend(Player player, RegisteredServer backend) {
+        Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(backend, "backend");
+        return start(player)
+                .thenCompose(_credential -> currentServerId())
+                .thenCompose(proxyServerId -> servers.getServerByName(backend.getServerInfo().getName())
+                        .thenCompose(backendServer -> recordEvent(
+                                RecordServerInstanceEventRequest.TypeEnum.BACKEND_CONNECTED,
+                                "backend-connect-" + player.getUniqueId() + "-" + backendServer.id() + "-" + System.currentTimeMillis(),
+                                Map.of(
+                                        "mojangId", player.getUniqueId().toString(),
+                                        "username", player.getUsername(),
+                                        "proxyServerId", proxyServerId.toString(),
+                                        "backendServerId", backendServer.id().toString()
+                                )
+                        )));
+    }
+
     public CompletableFuture<Void> end(UUID mojangId) {
         pendingStarts.remove(mojangId);
         credentials.remove(mojangId);
-        return currentServerId()
-                .thenCompose(serverId -> servers.endNetworkSession(serverId, mojangId))
-                .exceptionallyAsync(exception -> {
-                    logger.warn("Failed to end Inferris network session for {}.", mojangId, exception);
-                    return null;
-                }, executor);
+        return recordEvent(
+                RecordServerInstanceEventRequest.TypeEnum.NETWORK_SESSION_ENDED,
+                "network-end-" + mojangId + "-" + System.currentTimeMillis(),
+                Map.of("mojangId", mojangId.toString())
+        ).exceptionallyAsync(exception -> {
+            logger.warn("Failed to end Inferris network session for {}.", mojangId, exception);
+            return null;
+        }, executor);
     }
 
     public void heartbeatOnlinePlayers() {
-        List<UUID> onlineMojangIds = proxy.getAllPlayers().stream()
+        List<String> onlineMojangIds = proxy.getAllPlayers().stream()
                 .map(Player::getUniqueId)
+                .map(UUID::toString)
                 .toList();
-        var metrics = ServerHeartbeatMetrics.create(proxy.getPlayerCount(), null)
+        RecordServerInstanceMetricsRequest metrics = ServerHeartbeatMetrics.create(proxy.getPlayerCount(), null)
                 .backendServerCount(ServerHeartbeatMetrics.nonNegative(proxy.getAllServers().size()))
                 .extra(ServerHeartbeatMetrics.extra("velocity"));
-        currentServerId()
-                .thenCompose(serverId -> servers.heartbeat(
-                        serverId,
-                        new RefreshServerHeartbeatAndOnlineMinecraftSessionsRequest()
-                                .status(RefreshServerHeartbeatAndOnlineMinecraftSessionsRequest.StatusEnum.ONLINE)
-                                .port(config.serverPort())
-                                .version(config.serverVersion())
-                                .onlineMojangIds(onlineMojangIds.stream().map(UUID::toString).toList())
-                                .metrics(metrics)
-                ))
-                .thenAcceptAsync(response -> {
-                    for (UUID mojangId : response.getMissingMojangIds()) {
-                        credentials.remove(mojangId);
-                    }
-                }, executor)
+        instance()
+                .thenCompose(session -> servers.heartbeatServerInstance(
+                                session,
+                                new RefreshServerInstanceHeartbeatRequest()
+                                        .heartbeatIntervalMs(HEARTBEAT_INTERVAL_MS)
+                                        .runtimePort(config.serverPort())
+                                        .version(config.serverVersion())
+                        )
+                        .thenCompose(_heartbeat -> servers.recordServerInstanceMetrics(session, metrics))
+                        .thenCompose(_metrics -> servers.reconcileServerInstancePresence(
+                                session,
+                                new ReconcileServerInstancePresenceRequest().onlineMojangIds(onlineMojangIds)
+                        )))
                 .exceptionallyAsync(exception -> {
-                    logger.warn("Failed to send Inferris network session heartbeat.", exception);
+                    logger.warn("Failed to send Inferris Velocity instance heartbeat.", exception);
                     return null;
                 }, executor);
     }
@@ -146,11 +179,56 @@ public class VelocityPlayerSessions implements AutoCloseable {
         pendingStarts.clear();
         credentials.clear();
         for (UUID mojangId : openSessions) {
-            currentServerId().thenCompose(serverId -> servers.endNetworkSession(serverId, mojangId))
-                    .exceptionallyAsync(exception -> {
-                        logger.warn("Failed to close Inferris network session for {}.", mojangId, exception);
-                        return null;
-                    }, executor);
+            end(mojangId);
+        }
+        recordEvent(
+                RecordServerInstanceEventRequest.TypeEnum.SERVER_STOPPED,
+                "server-stopped-" + System.currentTimeMillis(),
+                Map.of()
+        ).exceptionallyAsync(exception -> {
+            logger.warn("Failed to report Inferris Velocity instance stop.", exception);
+            return null;
+        }, executor);
+    }
+
+    private CompletableFuture<ServerInstanceSession> instance() {
+        CompletableFuture<ServerInstanceSession> current = instance;
+        if (current != null) {
+            return current;
+        }
+        synchronized (this) {
+            if (instance == null) {
+                instance = currentServerId().thenCompose(serverId -> servers.registerServerInstance(
+                        serverId,
+                        config.serverPort(),
+                        config.serverVersion(),
+                        HEARTBEAT_INTERVAL_MS
+                ));
+            }
+            return instance;
+        }
+    }
+
+    private CompletableFuture<Void> recordEvent(
+            RecordServerInstanceEventRequest.TypeEnum type,
+            String eventId,
+            Map<String, Object> payload
+    ) {
+        synchronized (this) {
+            int sequence = nextEventSequence.getAndIncrement();
+            eventTail = eventTail
+                    .thenCompose(_ignored -> instance())
+                    .thenCompose(session -> servers.recordServerInstanceEvent(
+                            session,
+                            new RecordServerInstanceEventRequest()
+                                    .eventId(eventId)
+                                    .sequence(sequence)
+                                    .type(type)
+                                    .occurredAtMs(Long.toString(System.currentTimeMillis()))
+                                    .payload(payload)
+                    ))
+                    .thenApply(_response -> null);
+            return eventTail;
         }
     }
 

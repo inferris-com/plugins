@@ -138,9 +138,7 @@ public record InferrisPaperConfig(
                 .name(serverName)
                 .type(RegisterOrUpdateServerByStableNameRequest.TypeEnum.fromValue(serverType))
                 .environment(RegisterOrUpdateServerByStableNameRequest.EnvironmentEnum.fromValue(serverEnvironment))
-                .status(RegisterOrUpdateServerByStableNameRequest.StatusEnum.ONLINE)
-                .port(serverPort)
-                .version(serverVersion);
+                .port(serverPort);
     }
 
     public void persistServerId(UUID id) throws IOException {

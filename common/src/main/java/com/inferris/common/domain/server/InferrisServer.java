@@ -7,11 +7,7 @@ public record InferrisServer(
         String name,
         String type,
         String environment,
-        String status,
         Integer port,
-        String version,
-        String lastStartedAtMs,
-        String lastHeartbeatAtMs,
         String createdAtMs,
         String lastUpdatedAtMs
 ) {

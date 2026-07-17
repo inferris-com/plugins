@@ -210,11 +210,7 @@ public final class DomainMappers {
                 dto.getName(),
                 dto.getType(),
                 dto.getEnvironment(),
-                dto.getStatus(),
                 dto.getPort(),
-                dto.getVersion(),
-                dto.getLastStartedAtMs(),
-                dto.getLastHeartbeatAtMs(),
                 dto.getCreatedAtMs(),
                 dto.getLastUpdatedAtMs()
         );

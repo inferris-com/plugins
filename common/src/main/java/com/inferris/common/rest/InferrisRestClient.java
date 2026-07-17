@@ -9,14 +9,14 @@ import com.inferris.common.rest.generated.api.ChatMessagesApi;
 import com.inferris.common.rest.generated.api.GroupsApi;
 import com.inferris.common.rest.generated.api.ModCasesApi;
 import com.inferris.common.rest.generated.api.PermissionsApi;
-import com.inferris.common.rest.generated.api.PlayerSessionsApi;
 import com.inferris.common.rest.generated.api.PlayersApi;
 import com.inferris.common.rest.generated.api.PunishmentsApi;
 import com.inferris.common.rest.generated.api.RanksApi;
 import com.inferris.common.rest.generated.api.ReportsApi;
+import com.inferris.common.rest.generated.api.ServerInstancesApi;
 import com.inferris.common.rest.generated.api.ServersApi;
 import com.inferris.common.rest.generated.api.SystemApi;
-import com.inferris.common.rest.api.AuthorizedPlayerSessionsApi;
+import com.inferris.common.rest.api.AuthorizedServerInstancesApi;
 import com.inferris.common.rest.http.ApiKeyInterceptor;
 import com.inferris.common.rest.http.RestDiagnosticsInterceptor;
 import com.inferris.common.rest.http.UserAgentInterceptor;
@@ -36,8 +36,8 @@ public final class InferrisRestClient {
     private final BadgesApi badges;
     private final ActorsApi actors;
     private final PlayersApi players;
-    private final PlayerSessionsApi playerSessions;
-    private final AuthorizedPlayerSessionsApi authorizedPlayerSessions;
+    private final ServerInstancesApi serverInstances;
+    private final AuthorizedServerInstancesApi authorizedServerInstances;
     private final ServersApi servers;
     private final PermissionsApi permissions;
     private final ChatMessagesApi chatMessages;
@@ -55,8 +55,8 @@ public final class InferrisRestClient {
         this.badges = retrofit.create(BadgesApi.class);
         this.actors = retrofit.create(ActorsApi.class);
         this.players = retrofit.create(PlayersApi.class);
-        this.playerSessions = retrofit.create(PlayerSessionsApi.class);
-        this.authorizedPlayerSessions = retrofit.create(AuthorizedPlayerSessionsApi.class);
+        this.serverInstances = retrofit.create(ServerInstancesApi.class);
+        this.authorizedServerInstances = retrofit.create(AuthorizedServerInstancesApi.class);
         this.servers = retrofit.create(ServersApi.class);
         this.permissions = retrofit.create(PermissionsApi.class);
         this.chatMessages = retrofit.create(ChatMessagesApi.class);
@@ -140,12 +140,12 @@ public final class InferrisRestClient {
         return players;
     }
 
-    public PlayerSessionsApi playerSessions() {
-        return playerSessions;
+    public ServerInstancesApi serverInstances() {
+        return serverInstances;
     }
 
-    public AuthorizedPlayerSessionsApi authorizedPlayerSessions() {
-        return authorizedPlayerSessions;
+    public AuthorizedServerInstancesApi authorizedServerInstances() {
+        return authorizedServerInstances;
     }
 
     public ServersApi servers() {

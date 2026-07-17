@@ -26,10 +26,12 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.concurrent.TimeUnit;
 
 public class PaperPlayerSessions implements AutoCloseable, PluginMessageListener {
     private static final long HEARTBEAT_INITIAL_DELAY_TICKS = 20L * 30L;
     private static final long HEARTBEAT_INTERVAL_TICKS = 20L * 60L;
+    private static final long SESSION_FORWARD_TIMEOUT_SECONDS = 10L;
 
     private final InferrisPaperPlugin plugin;
     private final Logger logger;
@@ -82,6 +84,7 @@ public class PaperPlayerSessions implements AutoCloseable, PluginMessageListener
         }
 
         return pendingVisits.computeIfAbsent(mojangId, _id -> credentialOrWait(mojangId)
+                .orTimeout(SESSION_FORWARD_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .thenCompose(credential -> currentServerId()
                         .thenCompose(serverId -> servers.startServerVisit(
                                 credential,
@@ -95,7 +98,13 @@ public class PaperPlayerSessions implements AutoCloseable, PluginMessageListener
                     visitCredentials.put(mojangId, credential);
                     return credential;
                 })
-                .whenComplete((_credential, _exception) -> pendingVisits.remove(mojangId)));
+                .whenComplete((_credential, exception) -> {
+                    pendingVisits.remove(mojangId);
+                    if (exception != null) {
+                        pendingCredentials.remove(mojangId);
+                        logger.warn("Failed to start Inferris server visit for {}.", player.getName(), exception);
+                    }
+                }));
     }
 
     public CompletableFuture<ActorCredential> credentialOrStart(Player player) {
@@ -186,6 +195,7 @@ public class PaperPlayerSessions implements AutoCloseable, PluginMessageListener
             pendingCredentials
                     .computeIfAbsent(payload.mojangId(), _id -> new CompletableFuture<>())
                     .complete(payload.credential());
+            logger.debug("Received Inferris network session for {}.", payload.mojangId());
         } catch (IOException | IllegalArgumentException exception) {
             logger.warn("Failed to decode Inferris session forwarding payload from {}.", player.getName(), exception);
         }

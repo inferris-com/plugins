@@ -31,6 +31,7 @@ import com.inferris.common.rest.generated.dto.ServerInstancePresenceResponse;
 import com.inferris.common.rest.generated.dto.ServerResponse;
 import com.inferris.common.rest.generated.dto.UpdateServerLockdownRequest;
 import com.inferris.common.rest.generated.dto.UpdateServerRequest;
+import com.inferris.common.rest.dto.server.ServerInstanceEventRequest;
 import okhttp3.MediaType;
 import okhttp3.Request;
 import okhttp3.ResponseBody;
@@ -41,6 +42,7 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 import java.io.IOException;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -87,16 +89,19 @@ class ServerServiceTest {
                 CacheSettings.defaults()
         );
 
-        ServerInstanceSession session = service.registerServerInstance(serverId, 25565, "1.21.8", 60_000).join();
+        ServerInstanceSession session = service.registerServerInstance(serverId, "boot-1", 25565, "1.21.8", 60_000).join();
         service.heartbeatServerInstance(session, new RefreshServerInstanceHeartbeatRequest()).join();
         service.recordServerInstanceMetrics(session, new RecordServerInstanceMetricsRequest().onlinePlayerCount(2)).join();
-        service.reconcileServerInstancePresence(session, new ReconcileServerInstancePresenceRequest()).join();
+        service.reconcileServerInstancePresence(session, new ReconcileServerInstancePresenceRequest().snapshotSequence(1)).join();
         service.recordServerInstanceEvent(
                 session,
-                new RecordServerInstanceEventRequest()
-                        .eventId("evt-1")
-                        .sequence(1)
-                        .type(RecordServerInstanceEventRequest.TypeEnum.NETWORK_SESSION_STARTED)
+                new ServerInstanceEventRequest(
+                        "evt-1",
+                        1,
+                        "1000",
+                        "SERVER_STOPPED",
+                        Map.of()
+                )
         ).join();
 
         assertEquals(instanceId, session.id());
@@ -223,6 +228,7 @@ class ServerServiceTest {
 
         @Override
         public Call<RegisterServerInstance201Response> registerServerInstance(RegisterServerInstanceRequest request) {
+            assertEquals("boot-1", request.getBootId());
             return new CompletedCall<>(new RegisterServerInstance201Response().data(
                     new RegisterServerInstanceResponse()
                             .id(instanceId.toString())
@@ -287,7 +293,7 @@ class ServerServiceTest {
         }
 
         @Override
-        public Call<RecordServerInstanceEvent201Response> recordServerInstanceEvent(String authorization, String serverInstanceId, RecordServerInstanceEventRequest request) {
+        public Call<RecordServerInstanceEvent201Response> recordServerInstanceEvent(String authorization, String serverInstanceId, ServerInstanceEventRequest request) {
             eventCalls.incrementAndGet();
             remember(authorization, serverInstanceId);
             return new CompletedCall<>(new RecordServerInstanceEvent201Response().data(new ServerInstanceEventResponse()));

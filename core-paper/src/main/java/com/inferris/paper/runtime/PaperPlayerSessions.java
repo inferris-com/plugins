@@ -1,7 +1,6 @@
 package com.inferris.paper.runtime;
 
 import com.google.inject.Inject;
-import com.inferris.common.rest.domain.ActorCredential;
 import com.inferris.common.rest.generated.dto.RecordServerInstanceMetricsRequest;
 import com.inferris.common.rest.generated.dto.RefreshServerInstanceHeartbeatRequest;
 import com.inferris.common.rest.generated.dto.ReconcileServerInstancePresenceRequest;
@@ -19,6 +18,7 @@ import java.util.Arrays;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class PaperPlayerSessions implements AutoCloseable {
     private static final long HEARTBEAT_INITIAL_DELAY_TICKS = 20L * 30L;
@@ -30,6 +30,8 @@ public class PaperPlayerSessions implements AutoCloseable {
     private final InferrisPaperConfig config;
     private final ServerService servers;
     private final PaperTaskExecutor executor;
+    private final String bootId = UUID.randomUUID().toString();
+    private final AtomicInteger nextSnapshotSequence = new AtomicInteger(1);
     private volatile CompletableFuture<ServerInstanceSession> instance;
     private volatile BukkitTask heartbeatTask;
 
@@ -61,12 +63,9 @@ public class PaperPlayerSessions implements AutoCloseable {
         );
     }
 
-    public CompletableFuture<ActorCredential> start(Player player) {
-        return CompletableFuture.completedFuture(new ActorCredential(player.getUniqueId().toString()));
-    }
-
-    public CompletableFuture<ActorCredential> credentialOrStart(Player player) {
-        return start(player);
+    public CompletableFuture<Void> start(Player player) {
+        Objects.requireNonNull(player, "player");
+        return instance().thenApply(_session -> null);
     }
 
     public CompletableFuture<Void> end(UUID mojangId) {
@@ -89,7 +88,10 @@ public class PaperPlayerSessions implements AutoCloseable {
                         .thenCompose(_heartbeat -> servers.recordServerInstanceMetrics(session, metrics()))
                         .thenCompose(_metrics -> servers.reconcileServerInstancePresence(
                                 session,
-                                new ReconcileServerInstancePresenceRequest().onlineMojangIds(onlineMojangIds)
+                                new ReconcileServerInstancePresenceRequest()
+                                        .observedAtMs(String.valueOf(System.currentTimeMillis()))
+                                        .snapshotSequence(nextSnapshotSequence.getAndIncrement())
+                                        .onlineMojangIds(onlineMojangIds)
                         )))
                 .exceptionallyAsync(exception -> {
                     logger.warn("Failed to send Inferris Paper instance heartbeat.", exception);
@@ -142,6 +144,7 @@ public class PaperPlayerSessions implements AutoCloseable {
             if (instance == null) {
                 instance = servers.getServerByName(config.serverName()).thenCompose(server -> servers.registerServerInstance(
                         server.id(),
+                        bootId,
                         config.serverPort(),
                         config.serverVersion(),
                         HEARTBEAT_INTERVAL_MS

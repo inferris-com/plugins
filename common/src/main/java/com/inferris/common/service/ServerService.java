@@ -21,11 +21,11 @@ import com.inferris.common.rest.generated.dto.LockdownResponse;
 import com.inferris.common.rest.generated.dto.ReconcileServerInstancePresence200Response;
 import com.inferris.common.rest.generated.dto.ReconcileServerInstancePresenceRequest;
 import com.inferris.common.rest.generated.dto.RecordServerInstanceEvent201Response;
-import com.inferris.common.rest.generated.dto.RecordServerInstanceEventRequest;
 import com.inferris.common.rest.generated.dto.RecordServerInstanceMetrics201Response;
 import com.inferris.common.rest.generated.dto.RecordServerInstanceMetricsRequest;
 import com.inferris.common.rest.generated.dto.RefreshServerInstanceHeartbeat200Response;
 import com.inferris.common.rest.generated.dto.RefreshServerInstanceHeartbeatRequest;
+import com.inferris.common.rest.dto.server.ServerInstanceEventRequest;
 import com.inferris.common.rest.generated.dto.RegisterOrUpdateServerByStableNameRequest;
 import com.inferris.common.rest.generated.dto.RegisterServerInstance201Response;
 import com.inferris.common.rest.generated.dto.RegisterServerInstanceRequest;
@@ -195,12 +195,14 @@ public class ServerService {
 
     public CompletableFuture<ServerInstanceSession> registerServerInstance(
             UUID serverId,
+            String bootId,
             Integer runtimePort,
             String version,
             int heartbeatIntervalMs
     ) {
         RegisterServerInstanceRequest request = new RegisterServerInstanceRequest()
                 .serverId(serverId.toString())
+                .bootId(bootId)
                 .runtimePort(runtimePort)
                 .version(version)
                 .heartbeatIntervalMs(heartbeatIntervalMs);
@@ -267,7 +269,7 @@ public class ServerService {
 
     public CompletableFuture<ServerInstanceEventResponse> recordServerInstanceEvent(
             ServerInstanceSession session,
-            RecordServerInstanceEventRequest request
+            ServerInstanceEventRequest request
     ) {
         Objects.requireNonNull(session, "session");
         return ApiCallExecutor.data(

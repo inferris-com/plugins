@@ -30,12 +30,62 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+val authoritativeOpenApiDirectory =
+    layout.projectDirectory.dir("../../inferris-api")
+
+val localOpenApiDirectory =
+    layout.projectDirectory.dir("src/main/openapi")
+
+val syncAuthoritativeOpenApiSpecs by tasks.registering(Copy::class) {
+    group = "openapi"
+    description = "Copies the authoritative OpenAPI specifications from inferris-api."
+
+    val authoritativeYaml =
+        authoritativeOpenApiDirectory.file("openapi.yaml").asFile
+
+    val authoritativeJson =
+        authoritativeOpenApiDirectory.file("openapi.json").asFile
+
+    doFirst {
+        check(authoritativeYaml.isFile) {
+            "Authoritative OpenAPI YAML was not found at: ${authoritativeYaml.absolutePath}"
+        }
+
+        check(authoritativeJson.isFile) {
+            "Authoritative OpenAPI JSON was not found at: ${authoritativeJson.absolutePath}"
+        }
+    }
+
+    from(authoritativeYaml) {
+        rename { "api.yaml" }
+    }
+
+    from(authoritativeJson) {
+        rename { "api.json" }
+    }
+
+    into(localOpenApiDirectory)
+}
+
 openApiGenerate {
     generatorName.set("java")
     library.set("retrofit2")
 
-    inputSpec.set(layout.projectDirectory.file("src/main/openapi/api.yaml").asFile.path)
-    outputDir.set(layout.buildDirectory.dir("generated/openapi").get().asFile.path)
+    inputSpec.set(
+        layout.projectDirectory
+            .file("src/main/openapi/api.yaml")
+            .asFile
+            .path
+    )
+
+    outputDir.set(
+        layout.buildDirectory
+            .dir("generated/openapi")
+            .get()
+            .asFile
+            .path
+    )
+
     apiPackage.set("com.inferris.common.rest.generated.api")
     modelPackage.set("com.inferris.common.rest.generated.dto")
     invokerPackage.set("com.inferris.common.rest.generated.client")
@@ -68,6 +118,10 @@ sourceSets {
             srcDir(layout.buildDirectory.dir("generated/openapi/src/main/java"))
         }
     }
+}
+
+tasks.named("openApiGenerate") {
+    dependsOn(syncAuthoritativeOpenApiSpecs)
 }
 
 tasks.named("compileJava") {

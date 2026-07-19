@@ -43,7 +43,7 @@ public class PlayerJoinListener implements Listener {
         logger.info("Loading Inferris player context for {}.", event.getPlayer().getName());
 
         CompletableFuture<InferrisPlayer> playerFuture = sessions.start(event.getPlayer())
-                .thenCompose(_credential -> players.getPlayer(event.getPlayer().getUniqueId()));
+                .thenCompose(_ignored -> players.getPlayer(event.getPlayer().getUniqueId()));
         CompletableFuture<Actor> actorFuture = actors.getActorByPlayer(event.getPlayer().getUniqueId());
 
         playerFuture.thenCombine(actorFuture, PlayerContext::new)

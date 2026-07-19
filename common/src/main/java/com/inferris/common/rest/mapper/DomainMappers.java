@@ -30,6 +30,7 @@ import com.inferris.common.rest.generated.dto.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public final class DomainMappers {
     private static final Gson GSON = new Gson();
@@ -117,7 +118,7 @@ public final class DomainMappers {
                         .toList(),
                 dto.getCreatedAtMs(),
                 dto.getLastSeenAtMs(),
-                dto.getLastServerId()
+                dto.getLastServerId() == null ? null : UUID.fromString(dto.getLastServerId())
         );
     }
 

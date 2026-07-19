@@ -25,10 +25,10 @@ import com.inferris.common.rest.generated.dto.RecordServerInstanceMetrics201Resp
 import com.inferris.common.rest.generated.dto.RecordServerInstanceMetricsRequest;
 import com.inferris.common.rest.generated.dto.RefreshServerInstanceHeartbeat200Response;
 import com.inferris.common.rest.generated.dto.RefreshServerInstanceHeartbeatRequest;
-import com.inferris.common.rest.dto.server.ServerInstanceEventRequest;
 import com.inferris.common.rest.generated.dto.RegisterOrUpdateServerByStableNameRequest;
 import com.inferris.common.rest.generated.dto.RegisterServerInstance201Response;
 import com.inferris.common.rest.generated.dto.RegisterServerInstanceRequest;
+import com.inferris.common.rest.generated.dto.ServerInstanceEventRequest;
 import com.inferris.common.rest.generated.dto.ReplaceServerAccessPolicyRequest;
 import com.inferris.common.rest.generated.dto.ServerInstanceEventResponse;
 import com.inferris.common.rest.generated.dto.ServerInstanceHeartbeatResponse;

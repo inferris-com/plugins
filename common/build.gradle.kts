@@ -96,6 +96,7 @@ openApiGenerate {
             "serializationLibrary" to "gson",
             "hideGenerationTimestamp" to "true",
             "useRuntimeException" to "true",
+            "useOneOfInterfaces" to "true",
             "openApiNullable" to "false"
         )
     )

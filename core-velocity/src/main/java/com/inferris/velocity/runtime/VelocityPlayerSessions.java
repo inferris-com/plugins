@@ -2,12 +2,20 @@ package com.inferris.velocity.runtime;
 
 import com.google.inject.Inject;
 import com.inferris.common.rest.domain.ActorCredential;
+import com.inferris.common.rest.generated.dto.BackendConnectedEventRequest;
+import com.inferris.common.rest.generated.dto.BackendConnectedEventRequestPayload;
+import com.inferris.common.rest.generated.dto.NetworkSessionEndedEventRequest;
+import com.inferris.common.rest.generated.dto.NetworkSessionEndedEventRequestPayload;
+import com.inferris.common.rest.generated.dto.NetworkSessionStartedEventRequest;
+import com.inferris.common.rest.generated.dto.NetworkSessionStartedEventRequestPayload;
 import com.inferris.common.rest.generated.dto.RecordServerInstanceMetricsRequest;
 import com.inferris.common.rest.generated.dto.RefreshServerInstanceHeartbeatRequest;
 import com.inferris.common.rest.generated.dto.ReconcileServerInstancePresenceRequest;
 import com.inferris.common.rest.generated.dto.ServerInstanceEventResponse;
 import com.inferris.common.rest.generated.dto.ServerInstanceEventResponseMinecraftSession;
-import com.inferris.common.rest.dto.server.ServerInstanceEventRequest;
+import com.inferris.common.rest.generated.dto.ServerInstanceEventRequest;
+import com.inferris.common.rest.generated.dto.ServerShuttingDownEventRequest;
+import com.inferris.common.rest.generated.dto.ServerStoppedEventRequest;
 import com.inferris.common.service.ServerHeartbeatMetrics;
 import com.inferris.common.service.ServerInstanceSession;
 import com.inferris.common.service.ServerService;
@@ -246,17 +254,65 @@ public class VelocityPlayerSessions implements AutoCloseable {
                     .thenCompose(_ignored -> instance())
                     .thenCompose(session -> servers.recordServerInstanceEvent(
                             session,
-                            new ServerInstanceEventRequest(
+                            eventRequest(
+                                    type,
                                     eventId,
                                     sequence,
                                     Long.toString(System.currentTimeMillis()),
-                                    type,
                                     payload
                             )
                     ));
             eventTail = event.handle((_response, _exception) -> null);
             return event;
         }
+    }
+
+    private ServerInstanceEventRequest eventRequest(
+            String type,
+            String eventId,
+            int sequence,
+            String occurredAtMs,
+            Map<String, Object> payload
+    ) {
+        return switch (type) {
+            case "NETWORK_SESSION_STARTED" -> new NetworkSessionStartedEventRequest()
+                    .eventId(eventId)
+                    .sequence(sequence)
+                    .occurredAtMs(occurredAtMs)
+                    .type(type)
+                    .payload(new NetworkSessionStartedEventRequestPayload()
+                            .mojangId((String) payload.get("mojangId"))
+                            .username((String) payload.get("username"))
+                            .networkSessionId((String) payload.get("networkSessionId")));
+            case "BACKEND_CONNECTED" -> new BackendConnectedEventRequest()
+                    .eventId(eventId)
+                    .sequence(sequence)
+                    .occurredAtMs(occurredAtMs)
+                    .type(type)
+                    .payload(new BackendConnectedEventRequestPayload()
+                            .networkSessionId((String) payload.get("networkSessionId"))
+                            .backendServerId((String) payload.get("backendServerId")));
+            case "NETWORK_SESSION_ENDED" -> new NetworkSessionEndedEventRequest()
+                    .eventId(eventId)
+                    .sequence(sequence)
+                    .occurredAtMs(occurredAtMs)
+                    .type(type)
+                    .payload(new NetworkSessionEndedEventRequestPayload()
+                            .networkSessionId((String) payload.get("networkSessionId")));
+            case "SERVER_SHUTTING_DOWN" -> new ServerShuttingDownEventRequest()
+                    .eventId(eventId)
+                    .sequence(sequence)
+                    .occurredAtMs(occurredAtMs)
+                    .type(type)
+                    .payload(Map.of());
+            case "SERVER_STOPPED" -> new ServerStoppedEventRequest()
+                    .eventId(eventId)
+                    .sequence(sequence)
+                    .occurredAtMs(occurredAtMs)
+                    .type(type)
+                    .payload(Map.of());
+            default -> throw new IllegalArgumentException("Unsupported server instance event type: " + type);
+        };
     }
 
     private CompletableFuture<UUID> currentServerId() {

@@ -14,7 +14,6 @@ import com.inferris.common.rest.generated.dto.ListServers200Response;
 import com.inferris.common.rest.generated.dto.ReconcileServerInstancePresence200Response;
 import com.inferris.common.rest.generated.dto.ReconcileServerInstancePresenceRequest;
 import com.inferris.common.rest.generated.dto.RecordServerInstanceEvent201Response;
-import com.inferris.common.rest.generated.dto.RecordServerInstanceEventRequest;
 import com.inferris.common.rest.generated.dto.RecordServerInstanceMetrics201Response;
 import com.inferris.common.rest.generated.dto.RecordServerInstanceMetricsRequest;
 import com.inferris.common.rest.generated.dto.RefreshServerInstanceHeartbeat200Response;
@@ -29,9 +28,10 @@ import com.inferris.common.rest.generated.dto.ServerInstanceHeartbeatResponse;
 import com.inferris.common.rest.generated.dto.ServerInstanceMetricsResponse;
 import com.inferris.common.rest.generated.dto.ServerInstancePresenceResponse;
 import com.inferris.common.rest.generated.dto.ServerResponse;
+import com.inferris.common.rest.generated.dto.ServerInstanceEventRequest;
 import com.inferris.common.rest.generated.dto.UpdateServerLockdownRequest;
 import com.inferris.common.rest.generated.dto.UpdateServerRequest;
-import com.inferris.common.rest.dto.server.ServerInstanceEventRequest;
+import com.inferris.common.rest.generated.dto.ServerStoppedEventRequest;
 import okhttp3.MediaType;
 import okhttp3.Request;
 import okhttp3.ResponseBody;
@@ -95,13 +95,12 @@ class ServerServiceTest {
         service.reconcileServerInstancePresence(session, new ReconcileServerInstancePresenceRequest().snapshotSequence(1)).join();
         service.recordServerInstanceEvent(
                 session,
-                new ServerInstanceEventRequest(
-                        "evt-1",
-                        1,
-                        "1000",
-                        "SERVER_STOPPED",
-                        Map.of()
-                )
+                new ServerStoppedEventRequest()
+                        .eventId("evt-1")
+                        .sequence(1)
+                        .occurredAtMs("1000")
+                        .type("SERVER_STOPPED")
+                        .payload(Map.of())
         ).join();
 
         assertEquals(instanceId, session.id());
@@ -258,7 +257,7 @@ class ServerServiceTest {
         }
 
         @Override
-        public Call<RecordServerInstanceEvent201Response> recordServerInstanceEvent(String serverInstanceId, RecordServerInstanceEventRequest recordServerInstanceEventRequest) {
+        public Call<RecordServerInstanceEvent201Response> recordServerInstanceEvent(String serverInstanceId, ServerInstanceEventRequest serverInstanceEventRequest) {
             throw new UnsupportedOperationException();
         }
     }

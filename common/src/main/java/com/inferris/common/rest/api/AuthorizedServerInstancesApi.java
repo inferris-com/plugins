@@ -4,7 +4,6 @@ import com.inferris.common.rest.InferrisHeaders;
 import com.inferris.common.rest.generated.dto.ReconcileServerInstancePresence200Response;
 import com.inferris.common.rest.generated.dto.ReconcileServerInstancePresenceRequest;
 import com.inferris.common.rest.generated.dto.RecordServerInstanceEvent201Response;
-import com.inferris.common.rest.generated.dto.ServerInstanceEventRequest;
 import com.inferris.common.rest.generated.dto.RecordServerInstanceMetrics201Response;
 import com.inferris.common.rest.generated.dto.RecordServerInstanceMetricsRequest;
 import com.inferris.common.rest.generated.dto.RefreshServerInstanceHeartbeat200Response;
@@ -47,6 +46,6 @@ public interface AuthorizedServerInstancesApi {
     Call<RecordServerInstanceEvent201Response> recordServerInstanceEvent(
             @Header(InferrisHeaders.AUTHORIZATION) String authorization,
             @Path("serverInstanceId") String serverInstanceId,
-            @Body ServerInstanceEventRequest request
+            @Body Object request
     );
 }

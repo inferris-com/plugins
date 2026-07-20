@@ -28,7 +28,6 @@ import com.inferris.common.rest.generated.dto.RefreshServerInstanceHeartbeatRequ
 import com.inferris.common.rest.generated.dto.RegisterOrUpdateServerByStableNameRequest;
 import com.inferris.common.rest.generated.dto.RegisterServerInstance201Response;
 import com.inferris.common.rest.generated.dto.RegisterServerInstanceRequest;
-import com.inferris.common.rest.generated.dto.ServerInstanceEventRequest;
 import com.inferris.common.rest.generated.dto.ReplaceServerAccessPolicyRequest;
 import com.inferris.common.rest.generated.dto.ServerInstanceEventResponse;
 import com.inferris.common.rest.generated.dto.ServerInstanceHeartbeatResponse;
@@ -269,9 +268,10 @@ public class ServerService {
 
     public CompletableFuture<ServerInstanceEventResponse> recordServerInstanceEvent(
             ServerInstanceSession session,
-            ServerInstanceEventRequest request
+            Object request
     ) {
         Objects.requireNonNull(session, "session");
+        Objects.requireNonNull(request, "request");
         return ApiCallExecutor.data(
                 authorizedServerInstancesApi.recordServerInstanceEvent(
                         session.authorizationHeader(),

@@ -98,13 +98,12 @@ public class ModerationCommand implements SimpleCommand {
                         parsed = new ParsedPunishment(parsed.target(), "No reason provided.", parsed.silent(), parsed.endsAtMs());
                     }
                     ParsedPunishment finalParsed = parsed;
-                    return resolveTargetActor(finalParsed.target())
-                            .thenCompose(targetSubject -> currentServerId().thenCompose(serverId ->
+                    return resolvePlayerId(finalParsed.target())
+                            .thenCompose(playerId -> currentServerId().thenCompose(serverId ->
                                     punishments.createPunishment(
                                             authorized.credential(),
                                             new CreatePunishmentRequest()
-                                                    .subjectActorId(targetSubject.actorId().map(UUID::toString).orElse(null))
-                                                    .subjectPlayerId(targetSubject.playerId().map(UUID::toString).orElse(null))
+                                                    .subjectPlayerId(playerId.toString())
                                                     .serverOriginId(serverId.toString())
                                                     .type(CreatePunishmentRequest.TypeEnum.fromValue(type))
                                                     .reason(finalParsed.reason())

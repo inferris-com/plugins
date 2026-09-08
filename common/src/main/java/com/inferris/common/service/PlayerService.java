@@ -124,8 +124,8 @@ public class PlayerService {
         });
     }
 
-    public CompletableFuture<Void> deletePlayer(UUID playerId, Boolean hard) {
-        return ApiCallExecutor.empty(api.deletePlayer(playerId.toString(), hard == null ? null : hard.toString())).thenRun(() -> invalidate(playerId));
+    public CompletableFuture<Void> deletePlayer(UUID playerId) {
+        return ApiCallExecutor.empty(api.deletePlayer(playerId.toString(), "false")).thenRun(() -> invalidate(playerId));
     }
 
     public CompletableFuture<Void> deleteRank(UUID playerId, String groupKey, String rankKey) {

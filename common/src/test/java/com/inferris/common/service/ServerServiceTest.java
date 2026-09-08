@@ -292,7 +292,7 @@ class ServerServiceTest {
         }
 
         @Override
-        public Call<RecordServerInstanceEvent201Response> recordServerInstanceEvent(String authorization, String serverInstanceId, ServerInstanceEventRequest request) {
+        public Call<RecordServerInstanceEvent201Response> recordServerInstanceEvent(String authorization, String serverInstanceId, Object request) {
             eventCalls.incrementAndGet();
             remember(authorization, serverInstanceId);
             return new CompletedCall<>(new RecordServerInstanceEvent201Response().data(new ServerInstanceEventResponse()));

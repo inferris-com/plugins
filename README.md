@@ -1,9 +1,6 @@
 # Inferris Plugins
 
-[![Java 25](https://img.shields.io/badge/Java-25-ED8B00?logo=openjdk&logoColor=white)](https://jdk.java.net/25/)
-[![Gradle 9](https://img.shields.io/badge/Gradle-9.0-02303A?logo=gradle&logoColor=white)](https://gradle.org/)
-[![Paper](https://img.shields.io/badge/Minecraft-Paper-2979FF)](https://papermc.io/software/paper)
-[![Velocity](https://img.shields.io/badge/Minecraft-Velocity-009688)](https://papermc.io/software/velocity)
+[![Java 25](https://img.shields.io/badge/Java-25-465C71?logo=openjdk&logoColor=white)](https://jdk.java.net/25/) [![Gradle 9](https://img.shields.io/badge/Gradle-9.0-465C71?logo=gradle&logoColor=white)](https://gradle.org/) [![Paper](https://img.shields.io/badge/Paper-server-465C71)](https://papermc.io/software/paper) [![Velocity](https://img.shields.io/badge/Velocity-proxy-465C71)](https://papermc.io/software/velocity)
 
 Minecraft plugins and shared libraries for the [Inferris](https://github.com/inferris-com) server network.
 
@@ -27,7 +24,11 @@ Plugin JARs are generated in each plugin module's `build/libs/` directory. The f
 
 ## API client
 
-The shared Java API client is generated from the OpenAPI specification in `common/src/main/openapi/`. To sync the specification from the adjacent `inferris-api` repository, run:
+[![OpenAPI 3.1.0](https://img.shields.io/badge/OpenAPI-3.1.0-465C71?logo=openapiinitiative&logoColor=white)](common/src/main/openapi/api.yaml) [![Inferris API 1.0.0](https://img.shields.io/badge/Inferris_API-1.0.0-465C71)](common/src/main/openapi/api.yaml)
+
+The shared Java API client is generated from the Inferris API 1.0.0 specification (OpenAPI 3.1.0), available in [YAML](common/src/main/openapi/api.yaml) and [JSON](common/src/main/openapi/api.json).
+
+To sync the specification from the adjacent `inferris-api` repository, run:
 
 ```sh
 sh gradlew :common:syncAuthoritativeOpenApiSpecs

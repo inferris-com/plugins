@@ -13,6 +13,7 @@ import com.inferris.velocity.command.PermissionsCommand;
 import com.inferris.velocity.command.PermissionTestCommand;
 import com.inferris.velocity.command.PlayerToolsCommand;
 import com.inferris.velocity.command.ProfileCommand;
+import com.inferris.velocity.command.DirectMessageCommand;
 import com.inferris.velocity.command.ReportCommand;
 import com.inferris.velocity.command.ServerCommand;
 import com.inferris.velocity.command.StaffChatCommand;
@@ -26,6 +27,7 @@ import com.inferris.velocity.permission.VelocityPermissionBridge;
 import com.inferris.velocity.runtime.VelocityPunishmentRuntime;
 import com.inferris.velocity.runtime.VelocityPlayerSessions;
 import com.inferris.velocity.runtime.VelocityReportRuntime;
+import com.inferris.velocity.runtime.VelocityDirectMessageRuntime;
 import com.inferris.velocity.runtime.VelocityTaskExecutor;
 import com.velocitypowered.api.command.CommandMeta;
 import com.velocitypowered.api.event.Subscribe;
@@ -77,6 +79,7 @@ public class InferrisApp {
         injector.getInstance(VelocityVanishRuntime.class).start();
         injector.getInstance(VelocityPunishmentRuntime.class).start();
         injector.getInstance(VelocityReportRuntime.class).start();
+        injector.getInstance(VelocityDirectMessageRuntime.class).start();
         injector.getInstance(VelocityPlayerSessions.class).startHeartbeat();
         registerServerIdentity();
         warmCaches();
@@ -88,6 +91,7 @@ public class InferrisApp {
     public void onProxyShutdown(ProxyShutdownEvent event) {
         injector.getInstance(VelocityVanishRuntime.class).close();
         injector.getInstance(VelocityPunishmentRuntime.class).close();
+        injector.getInstance(VelocityDirectMessageRuntime.class).close();
         injector.getInstance(VelocityReportRuntime.class).close();
         injector.getInstance(VelocityPlayerSessions.class).close();
     }
@@ -102,6 +106,12 @@ public class InferrisApp {
     }
 
     private void registerCommands() {
+        var directMessages = injector.getInstance(DirectMessageCommand.class);
+        server.getCommandManager().register(server.getCommandManager().metaBuilder("msg").aliases("m", "tell", "w").plugin(this).build(), directMessages);
+        server.getCommandManager().register(server.getCommandManager().metaBuilder("reply").aliases("r").plugin(this).build(), directMessages);
+        for (String name : List.of("messages", "ignore", "unignore")) {
+            server.getCommandManager().register(server.getCommandManager().metaBuilder(name).plugin(this).build(), directMessages);
+        }
         server.getCommandManager().register(server.getCommandManager().metaBuilder("vanish").plugin(this).build(),
                 injector.getInstance(VanishCommand.class));
         CommandMeta permissionMeta = server.getCommandManager()

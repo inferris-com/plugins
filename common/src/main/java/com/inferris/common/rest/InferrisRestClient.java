@@ -8,6 +8,7 @@ import com.inferris.common.rest.generated.api.BadgesApi;
 import com.inferris.common.rest.generated.api.ChatMessagesApi;
 import com.inferris.common.rest.generated.api.GroupsApi;
 import com.inferris.common.rest.generated.api.ModCasesApi;
+import com.inferris.common.rest.generated.api.MetricsApi;
 import com.inferris.common.rest.generated.api.PermissionsApi;
 import com.inferris.common.rest.generated.api.PlayersApi;
 import com.inferris.common.rest.generated.api.PunishmentsApi;
@@ -18,6 +19,7 @@ import com.inferris.common.rest.generated.api.ServersApi;
 import com.inferris.common.rest.generated.api.SystemApi;
 import com.inferris.common.rest.api.AuthorizedServerInstancesApi;
 import com.inferris.common.rest.api.AuthorizedPlayersApi;
+import com.inferris.common.rest.api.AuthorizedDirectMessagesApi;
 import com.inferris.common.rest.http.ApiKeyInterceptor;
 import com.inferris.common.rest.http.RestDiagnosticsInterceptor;
 import com.inferris.common.rest.http.UserAgentInterceptor;
@@ -38,6 +40,7 @@ public final class InferrisRestClient {
     private final ActorsApi actors;
     private final PlayersApi players;
     private final AuthorizedPlayersApi authorizedPlayers;
+    private final AuthorizedDirectMessagesApi authorizedDirectMessages;
     private final ServerInstancesApi serverInstances;
     private final AuthorizedServerInstancesApi authorizedServerInstances;
     private final ServersApi servers;
@@ -46,6 +49,7 @@ public final class InferrisRestClient {
     private final PunishmentsApi punishments;
     private final ReportsApi reports;
     private final ModCasesApi modCases;
+    private final MetricsApi metrics;
 
     private InferrisRestClient(InferrisRestClientConfig config, OkHttpClient httpClient, Retrofit retrofit) {
         this.config = config;
@@ -58,6 +62,7 @@ public final class InferrisRestClient {
         this.actors = retrofit.create(ActorsApi.class);
         this.players = retrofit.create(PlayersApi.class);
         this.authorizedPlayers = retrofit.create(AuthorizedPlayersApi.class);
+        this.authorizedDirectMessages = retrofit.create(AuthorizedDirectMessagesApi.class);
         this.serverInstances = retrofit.create(ServerInstancesApi.class);
         this.authorizedServerInstances = retrofit.create(AuthorizedServerInstancesApi.class);
         this.servers = retrofit.create(ServersApi.class);
@@ -66,6 +71,7 @@ public final class InferrisRestClient {
         this.punishments = retrofit.create(PunishmentsApi.class);
         this.reports = retrofit.create(ReportsApi.class);
         this.modCases = retrofit.create(ModCasesApi.class);
+        this.metrics = retrofit.create(MetricsApi.class);
     }
 
     public static InferrisRestClient create(InferrisRestClientConfig config) {
@@ -115,12 +121,20 @@ public final class InferrisRestClient {
         return httpClient;
     }
 
+
+
+    public AuthorizedDirectMessagesApi authorizedDirectMessages() { return authorizedDirectMessages; }
+
     public AuthorizedPlayersApi authorizedPlayers() {
         return authorizedPlayers;
     }
 
     public Retrofit retrofit() {
         return retrofit;
+    }
+
+    public MetricsApi metrics() {
+        return metrics;
     }
 
     public SystemApi health() {

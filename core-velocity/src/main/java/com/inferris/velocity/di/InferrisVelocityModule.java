@@ -22,6 +22,8 @@ import com.inferris.common.service.PunishmentService;
 import com.inferris.common.service.ReportService;
 import com.inferris.common.service.ServerAccessEvaluator;
 import com.inferris.common.service.ServerService;
+import com.inferris.common.service.DirectMessageService;
+import com.inferris.common.service.ServerMetricsService;
 import com.inferris.common.service.StaffAuthorizationService;
 import com.inferris.velocity.config.InferrisVelocityConfig;
 import com.inferris.velocity.logging.VelocityInferrisLogger;
@@ -93,6 +95,8 @@ public class InferrisVelocityModule extends AbstractModule {
         bind(PlayerService.class).toInstance(services.players());
         bind(VanishService.class).toInstance(new VanishService(services.players(), staffAuthorization));
         bind(ServerService.class).toInstance(services.servers());
+        bind(DirectMessageService.class).toInstance(new DirectMessageService(restClient.authorizedDirectMessages()));
+        bind(ServerMetricsService.class).toInstance(new ServerMetricsService(restClient));
         bind(PunishmentService.class).toInstance(services.punishments());
         bind(ChatMessageService.class).toInstance(services.chatMessages());
         bind(ReportService.class).toInstance(services.reports());

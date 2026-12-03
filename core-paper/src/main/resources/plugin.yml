@@ -21,11 +21,8 @@ commands:
     aliases:
       - sc
   vanish:
-    description: Hide yourself from ordinary players.
-    usage: /vanish
-  unvanish:
-    description: Restore your visibility.
-    usage: /unvanish
+    description: Set or check your vanish state.
+    usage: /vanish <on|off|status>
 permissions:
   inferris.vanish.see:
     description: See vanished players.

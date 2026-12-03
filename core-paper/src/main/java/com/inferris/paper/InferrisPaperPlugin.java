@@ -7,6 +7,7 @@ import com.inferris.common.service.ServerService;
 import com.inferris.paper.command.ChannelCommand;
 import com.inferris.paper.command.VanishCommand;
 import com.inferris.paper.runtime.PaperVanishRuntime;
+import com.inferris.paper.runtime.PaperTabListRuntime;
 import com.inferris.paper.command.PermissionTestCommand;
 import com.inferris.paper.command.StaffChatCommand;
 import com.inferris.paper.config.InferrisPaperConfig;
@@ -36,6 +37,7 @@ public class InferrisPaperPlugin extends JavaPlugin {
         registerListeners();
         registerCommands();
         injector.getInstance(PaperVanishRuntime.class).start();
+        injector.getInstance(PaperTabListRuntime.class).start();
         injector.getInstance(PaperPunishmentRuntime.class).start();
         injector.getInstance(PaperPlayerSessions.class).startHeartbeat();
         registerServerIdentity();
@@ -47,6 +49,7 @@ public class InferrisPaperPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (injector != null) {
+            injector.getInstance(PaperTabListRuntime.class).close();
             injector.getInstance(PaperVanishRuntime.class).close();
             injector.getInstance(PaperPunishmentRuntime.class).close();
             injector.getInstance(PaperPlayerSessions.class).close();
@@ -65,6 +68,7 @@ public class InferrisPaperPlugin extends JavaPlugin {
 
     private void registerListeners() {
         getServer().getPluginManager().registerEvents(injector.getInstance(PaperVanishRuntime.class), this);
+        getServer().getPluginManager().registerEvents(injector.getInstance(PaperTabListRuntime.class), this);
         getServer().getPluginManager().registerEvents(injector.getInstance(PlayerJoinListener.class), this);
         getServer().getPluginManager().registerEvents(injector.getInstance(PlayerChatListener.class), this);
         getServer().getPluginManager().registerEvents(injector.getInstance(PaperPermissionBridge.class), this);
@@ -72,7 +76,6 @@ public class InferrisPaperPlugin extends JavaPlugin {
 
     private void registerCommands() {
         registerCommand("vanish", injector.getInstance(VanishCommand.class));
-        registerCommand("unvanish", injector.getInstance(VanishCommand.class));
         registerCommand("inferrisperm", injector.getInstance(PermissionTestCommand.class));
         registerCommand("channel", injector.getInstance(ChannelCommand.class));
         registerCommand("staffchat", injector.getInstance(StaffChatCommand.class));

@@ -111,6 +111,11 @@ public final class VanishService {
         });
     }
 
+    /** Fetch current API state instead of treating a missing or stale snapshot as visible. */
+    public CompletableFuture<Boolean> status(UUID mojangId) {
+        return refresh().thenApply(ignored -> isVanished(mojangId));
+    }
+
     /** Only staff may enter vanish; an already vanished player may always leave it. */
     public CompletableFuture<Boolean> change(UUID mojangId, boolean vanished) {
         return players.getPlayerByMojangId(mojangId)

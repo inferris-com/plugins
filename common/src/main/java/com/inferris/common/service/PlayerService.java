@@ -11,6 +11,7 @@ import com.inferris.common.domain.player.PlayerProfile;
 import com.inferris.common.domain.player.PlayerRankAssignment;
 import com.inferris.common.domain.player.PlayerSummary;
 import com.inferris.common.rest.ApiCallExecutor;
+import com.inferris.common.rest.api.AuthorizedPlayersApi;
 import com.inferris.common.rest.domain.ActorCredential;
 import com.inferris.common.rest.generated.api.PlayersApi;
 import com.inferris.common.rest.generated.dto.AssignPlayerBadge201Response;
@@ -35,12 +36,14 @@ import java.util.concurrent.CompletableFuture;
 
 public class PlayerService {
     private final PlayersApi api;
+    private final AuthorizedPlayersApi authorizedApi;
     private final AsyncCache<UUID, InferrisPlayer> playersById;
     private final AsyncCache<UUID, PlayerProfile> profilesByPlayerId;
     private final AsyncCache<Boolean, List<PlayerFlagDefinition>> flagDefinitions;
 
-    public PlayerService(PlayersApi api, CacheSettings cacheSettings) {
+    public PlayerService(PlayersApi api, AuthorizedPlayersApi authorizedApi, CacheSettings cacheSettings) {
         this.api = Objects.requireNonNull(api, "api");
+        this.authorizedApi = Objects.requireNonNull(authorizedApi, "authorizedApi");
         Objects.requireNonNull(cacheSettings, "cacheSettings");
         this.playersById = Caffeine.newBuilder().expireAfterWrite(cacheSettings.playerTtl()).buildAsync();
         this.profilesByPlayerId = Caffeine.newBuilder().expireAfterWrite(cacheSettings.playerTtl()).buildAsync();
@@ -125,7 +128,7 @@ public class PlayerService {
             String rankKey,
             ReplacePlayerRankAssignmentRequest request
     ) {
-        return ApiCallExecutor.data(api.replacePlayerRankAssignment(playerId.toString(), groupKey, rankKey, request), ReplacePlayerRankAssignment200Response::getData).thenApply(DomainMappers::playerRankAssignment).thenApply(assignment -> {
+        return ApiCallExecutor.data(authorizedApi.replacePlayerRankAssignment(Objects.requireNonNull(credential, "credential").authorizationHeader(), playerId.toString(), groupKey, rankKey, request), ReplacePlayerRankAssignment200Response::getData).thenApply(DomainMappers::playerRankAssignment).thenApply(assignment -> {
             playersById.synchronous().invalidate(playerId);
             return assignment;
         });
@@ -142,8 +145,9 @@ public class PlayerService {
         return ApiCallExecutor.empty(api.deletePlayer(playerId.toString(), "false")).thenRun(() -> invalidate(playerId));
     }
 
-    public CompletableFuture<Void> deleteRank(UUID playerId, String groupKey, String rankKey) {
-        return ApiCallExecutor.empty(api.deletePlayerRankAssignment(playerId.toString(), groupKey, rankKey))
+    public CompletableFuture<Void> deleteRank(ActorCredential credential, UUID playerId, String groupKey, String rankKey) {
+        return ApiCallExecutor.empty(authorizedApi.deletePlayerRankAssignment(
+                        Objects.requireNonNull(credential, "credential").authorizationHeader(), playerId.toString(), groupKey, rankKey))
                 .thenRun(() -> playersById.synchronous().invalidate(playerId));
     }
 

@@ -6,6 +6,7 @@ import com.inferris.common.domain.catalog.Badge;
 import com.inferris.common.domain.catalog.Group;
 import com.inferris.common.domain.catalog.Rank;
 import com.inferris.common.domain.server.InferrisServer;
+import com.inferris.common.domain.player.InferrisPlayer;
 import com.inferris.common.rest.ApiCallExecutor;
 import com.inferris.common.rest.generated.api.BadgesApi;
 import com.inferris.common.rest.generated.api.GroupsApi;
@@ -80,6 +81,10 @@ public class CatalogService {
         return ranks.get(STAFF_RANKS, (_key, _executor) ->
                 ApiCallExecutor.list(ranksApi.listRanks(null, "true", "false"), ListRanks200Response::getData)
                         .thenApply(rows -> rows.stream().map(DomainMappers::rank).toList()));
+    }
+
+    public CompletableFuture<EffectiveRanks> effectiveRanks(InferrisPlayer player) {
+        return listGroups(false).thenCombine(listActiveRanks(), (groups, ranks) -> EffectiveRanks.resolve(player, groups, ranks));
     }
 
     public CompletableFuture<List<Badge>> listBadges(boolean includeInactive) {

@@ -62,4 +62,19 @@ class VanishServiceTest {
         assertEquals(2, calls.get());
         assertFalse(state.isVanished(mojangId));
     }
+
+    @Test
+    void statusRefreshesAndDoesNotReportStaleStateOnFailure() {
+        var calls = new AtomicInteger();
+        var state = new VanishService(null, null, () -> switch (calls.getAndIncrement()) {
+            case 0 -> CompletableFuture.completedFuture(List.of(row));
+            case 1 -> CompletableFuture.failedFuture(new IllegalStateException("offline"));
+            default -> CompletableFuture.completedFuture(List.of());
+        });
+        assertTrue(state.status(mojangId).join());
+        assertThrows(java.util.concurrent.CompletionException.class, () -> state.status(mojangId).join());
+        assertTrue(state.isVanished(mojangId));
+        assertFalse(state.status(mojangId).join());
+    }
+
 }

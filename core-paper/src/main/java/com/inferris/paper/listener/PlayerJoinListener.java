@@ -7,7 +7,6 @@ import com.inferris.common.service.ActorService;
 import com.inferris.common.service.PlayerService;
 import com.inferris.paper.runtime.PaperPlayerSessions;
 import com.inferris.paper.runtime.PaperTaskExecutor;
-import net.kyori.adventure.text.Component;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
@@ -47,12 +46,13 @@ public class PlayerJoinListener implements Listener {
         CompletableFuture<Actor> actorFuture = actors.getActorByPlayer(event.getPlayer().getUniqueId());
 
         playerFuture.thenCombine(actorFuture, PlayerContext::new)
-                .thenAcceptAsync(context -> event.getPlayer().sendMessage(Component.text(
-                        "Inferris: " + context.player().username()
-                                + " actor=" + context.actor().id()
-                                + " ranks=" + context.player().rankAssignments().size()
-                                + " badges=" + context.player().badges().size()
-                )), executor)
+                .thenAcceptAsync(context -> logger.debug(
+                        "Loaded Inferris player context for {}: actor={}, ranks={}, badges={}",
+                        context.player().username(),
+                        context.actor().id(),
+                        context.player().rankAssignments().size(),
+                        context.player().badges().size()
+                    ), executor)
                 .exceptionallyAsync(exception -> {
                     logger.warn(
                             "Failed to load Inferris player context for {}.",

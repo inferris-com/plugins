@@ -17,6 +17,7 @@ import com.inferris.common.rest.generated.api.ServerInstancesApi;
 import com.inferris.common.rest.generated.api.ServersApi;
 import com.inferris.common.rest.generated.api.SystemApi;
 import com.inferris.common.rest.api.AuthorizedServerInstancesApi;
+import com.inferris.common.rest.api.AuthorizedPlayersApi;
 import com.inferris.common.rest.http.ApiKeyInterceptor;
 import com.inferris.common.rest.http.RestDiagnosticsInterceptor;
 import com.inferris.common.rest.http.UserAgentInterceptor;
@@ -36,6 +37,7 @@ public final class InferrisRestClient {
     private final BadgesApi badges;
     private final ActorsApi actors;
     private final PlayersApi players;
+    private final AuthorizedPlayersApi authorizedPlayers;
     private final ServerInstancesApi serverInstances;
     private final AuthorizedServerInstancesApi authorizedServerInstances;
     private final ServersApi servers;
@@ -55,6 +57,7 @@ public final class InferrisRestClient {
         this.badges = retrofit.create(BadgesApi.class);
         this.actors = retrofit.create(ActorsApi.class);
         this.players = retrofit.create(PlayersApi.class);
+        this.authorizedPlayers = retrofit.create(AuthorizedPlayersApi.class);
         this.serverInstances = retrofit.create(ServerInstancesApi.class);
         this.authorizedServerInstances = retrofit.create(AuthorizedServerInstancesApi.class);
         this.servers = retrofit.create(ServersApi.class);
@@ -110,6 +113,10 @@ public final class InferrisRestClient {
 
     public OkHttpClient httpClient() {
         return httpClient;
+    }
+
+    public AuthorizedPlayersApi authorizedPlayers() {
+        return authorizedPlayers;
     }
 
     public Retrofit retrofit() {

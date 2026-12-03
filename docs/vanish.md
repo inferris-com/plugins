@@ -5,9 +5,10 @@ Inferris API. The generated client provides GET /players/vanished and POST
 /players/{playerId}/vanish and /unvanish. The VANISHED flag is a derived
 projection, not an assignable flag.
 
-- /vanish explicitly enters vanish (requires existing Inferris staff authorization).
-- /unvanish explicitly leaves vanish (available to the player even if their staff
+- `/vanish on` explicitly enters vanish (requires existing Inferris staff authorization).
+- `/vanish off` explicitly leaves vanish (available to the player even if their staff
   status was removed).
+- `/vanish status` queries the current API state without changing it. Bare `/vanish` shows usage only.
 - Paper hides vanished players from other players using plugin-scoped Bukkit
   visibility, and suppresses their join/quit announcements. Grant
   inferris.vanish.see through the permission system to viewers who should see

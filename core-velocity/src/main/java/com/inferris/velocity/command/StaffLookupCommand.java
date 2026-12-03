@@ -98,8 +98,8 @@ public class StaffLookupCommand implements SimpleCommand {
         InferrisPlayer player = view.player();
         List<Component> lines = new ArrayList<>(ProfileRenderer.publicProfileLines(player, view.badges(), view.ranks()));
         lines.set(0, CommandStyle.header("Staff Lookup " + player.username()));
-        lines.add(CommandStyle.line("Actor ID", player.actorId()));
-        lines.add(CommandStyle.line("Mojang ID", player.mojangId()));
+        lines.add(CommandStyle.line("Player ID", ProfileRenderer.identifier(player.id(), "Internal Inferris player ID")));
+        lines.add(CommandStyle.line("Actor ID", ProfileRenderer.identifier(player.actorId(), "Internal Inferris actor ID")));
         lines.add(CommandStyle.line("Last server", player.lastServerId()));
         lines.add(CommandStyle.line("Chat channel", player.chatChannel()));
         lines.add(CommandStyle.line("Flags", flags(player.flags(), view.flags())));

@@ -4,6 +4,7 @@ import com.inferris.common.domain.actor.Actor;
 import com.inferris.common.domain.catalog.Badge;
 import com.inferris.common.domain.catalog.Group;
 import com.inferris.common.domain.catalog.Rank;
+import com.inferris.common.domain.catalog.RankTagSegment;
 import com.inferris.common.domain.chat.ChatMessage;
 import com.inferris.common.domain.permission.PermissionNode;
 import com.inferris.common.domain.permission.PermissionRule;
@@ -51,19 +52,42 @@ public final class DomainMappers {
     }
 
     public static Rank rank(RankManagementResponse dto) {
+        List<RankTagSegment> segments = rankTagSegments(dto.getVisuals());
         return new Rank(
                 dto.getKey(),
                 dto.getGroupKey(),
                 dto.getLabel(),
                 dto.getDescription(),
-                null,
-                null,
+                segments.isEmpty() ? null : segments.stream().map(RankTagSegment::text).collect(java.util.stream.Collectors.joining()),
+                rankUsernameColor(dto.getVisuals()),
                 dto.getTier(),
                 dto.getIsStaff(),
                 dto.getIsActive(),
                 dto.getCreatedAtMs(),
-                dto.getUpdatedAtMs()
+                dto.getUpdatedAtMs(),
+                segments
         );
+    }
+
+    private static List<RankTagSegment> rankTagSegments(Object visuals) {
+        if (!(visuals instanceof Map<?, ?> metadata)
+                || !(metadata.get("tag") instanceof Map<?, ?> tag)
+                || !(tag.get("segments") instanceof List<?> segments)) return List.of();
+        return segments.stream()
+                .filter(segment -> segment instanceof Map<?, ?> map && map.get("text") instanceof String)
+                .map(segment -> (Map<?, ?>) segment)
+                .map(segment -> new RankTagSegment((String) segment.get("text"),
+                        segment.get("color") instanceof String color ? color : null))
+                .toList();
+    }
+
+    private static String rankUsernameColor(Object visuals) {
+        if (visuals instanceof Map<?, ?> metadata
+                && metadata.get("username") instanceof Map<?, ?> username
+                && username.get("color") instanceof String color) {
+            return color;
+        }
+        return null;
     }
 
     public static Badge badge(BadgeManagementResponse dto) {

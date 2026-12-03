@@ -102,10 +102,8 @@ public class InferrisApp {
     }
 
     private void registerCommands() {
-        for (String name : List.of("vanish", "unvanish")) {
-            server.getCommandManager().register(server.getCommandManager().metaBuilder(name).plugin(this).build(),
-                    injector.getInstance(VanishCommand.class));
-        }
+        server.getCommandManager().register(server.getCommandManager().metaBuilder("vanish").plugin(this).build(),
+                injector.getInstance(VanishCommand.class));
         CommandMeta permissionMeta = server.getCommandManager()
                 .metaBuilder("inferrisperm")
                 .aliases("iperm")
@@ -132,7 +130,7 @@ public class InferrisApp {
         }
 
         PlayerToolsCommand playerTools = injector.getInstance(PlayerToolsCommand.class);
-        for (String name : List.of("setrank", "badge", "inferris")) {
+        for (String name : List.of("rank", "badge", "inferris")) {
             server.getCommandManager().register(server.getCommandManager().metaBuilder(name).plugin(this).build(), playerTools);
         }
         server.getCommandManager().register(

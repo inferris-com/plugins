@@ -15,6 +15,8 @@ import com.velocitypowered.api.proxy.ProxyServer;
 import net.kyori.adventure.text.Component;
 import org.slf4j.Logger;
 
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -50,37 +52,50 @@ public class PlayerToolsCommand implements SimpleCommand {
     @Override
     public void execute(Invocation invocation) {
         switch (invocation.alias().toLowerCase()) {
-            case "setrank" -> setRank(invocation);
+            case "rank" -> rank(invocation);
             case "badge" -> badge(invocation);
             case "inferris" -> inferris(invocation);
             default -> invocation.source().sendMessage(Component.text("Unknown player tool command."));
         }
     }
 
-    private void setRank(Invocation invocation) {
+    @Override
+    public List<String> suggest(Invocation invocation) {
+        if (!"rank".equalsIgnoreCase(invocation.alias())) {
+            return List.of();
+        }
         String[] args = invocation.arguments();
-        if (args.length != 3) {
-            invocation.source().sendMessage(Component.text("Usage: /setrank <player> <group> <rank>"));
+        if (args.length == 0 || args.length == 1) {
+            String prefix = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+            return List.of("set", "remove").stream().filter(action -> action.startsWith(prefix)).toList();
+        }
+        return List.of();
+    }
+
+    private void rank(Invocation invocation) {
+        String[] args = invocation.arguments();
+        if (args.length != 4 || (!"set".equalsIgnoreCase(args[0]) && !"remove".equalsIgnoreCase(args[0]))) {
+            invocation.source().sendMessage(Component.text("Usage: /rank <set|remove> <player> <group> <rank>"));
             return;
         }
+        boolean remove = "remove".equalsIgnoreCase(args[0]);
         access.require(invocation.source(), "players.rank.set")
-                .thenCompose(authorized -> authorized == null
-                        ? CompletableFuture.completedFuture(null)
-                        : resolvePlayerId(args[0]).thenCompose(playerId -> players.replaceRank(
-                                authorized.credential(),
-                                playerId,
-                                args[1],
-                                args[2],
-                                new ReplacePlayerRankAssignmentRequest().source("velocity-command")
-                        )))
-                .thenAcceptAsync(result -> {
-                    if (result != null) {
-                        invocation.source().sendMessage(Component.text("Set rank " + result.groupKey() + "=" + result.rankKey() + "."));
-                    }
+                .thenCompose(authorized -> {
+                    if (authorized == null) return CompletableFuture.<String>completedFuture(null);
+                    return resolvePlayerId(args[1]).thenCompose(playerId -> remove
+                            ? players.deleteRank(authorized.credential(), playerId, args[2], args[3])
+                                    .thenApply(_ignored -> "Removed rank " + args[2] + "=" + args[3] + ".")
+                            : players.replaceRank(authorized.credential(), playerId, args[2], args[3],
+                                    new ReplacePlayerRankAssignmentRequest().source("velocity-command"))
+                                    .thenApply(result -> "Set rank " + result.groupKey() + "=" + result.rankKey() + "."));
+                })
+                .thenAcceptAsync(message -> {
+                    if (message != null) invocation.source().sendMessage(Component.text(message));
                 }, executor)
                 .exceptionallyAsync(exception -> {
-                    logger.warn("Failed to set rank.", exception);
-                    invocation.source().sendMessage(Component.text("Failed to set rank: " + rootMessage(exception)));
+                    String action = remove ? "remove" : "set";
+                    logger.warn("Failed to {} rank.", action, exception);
+                    invocation.source().sendMessage(Component.text("Failed to " + action + " rank: " + rootMessage(exception)));
                     return null;
                 }, executor);
     }

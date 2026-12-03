@@ -8,6 +8,8 @@ import com.inferris.common.domain.punishment.Punishment;
 import com.inferris.common.domain.server.InferrisServer;
 import com.inferris.common.rest.generated.dto.CreateChatMessageRequest;
 import com.inferris.common.service.ActorService;
+import com.inferris.common.service.CatalogService;
+import com.inferris.paper.chat.RankPresentation;
 import com.inferris.common.service.ChatMessageService;
 import com.inferris.common.service.PlayerService;
 import com.inferris.common.service.PunishmentService;
@@ -19,6 +21,8 @@ import com.inferris.paper.config.InferrisPaperConfig;
 import com.inferris.paper.runtime.PaperTaskExecutor;
 import com.inferris.paper.staff.PaperStaffBroadcaster;
 import io.papermc.paper.event.player.AsyncChatEvent;
+import io.papermc.paper.chat.ChatRenderer;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.entity.Player;
@@ -40,6 +44,7 @@ public class PlayerChatListener implements Listener {
     private final InferrisPaperConfig config;
     private final PlayerService players;
     private final ActorService actors;
+    private final CatalogService catalog;
     private final PunishmentService punishments;
     private final ChatMessageService chatMessages;
     private final ServerService servers;
@@ -54,6 +59,7 @@ public class PlayerChatListener implements Listener {
             InferrisPaperConfig config,
             PlayerService players,
             ActorService actors,
+            CatalogService catalog,
             PunishmentService punishments,
             ChatMessageService chatMessages,
             ServerService servers,
@@ -66,6 +72,7 @@ public class PlayerChatListener implements Listener {
         this.config = config;
         this.players = players;
         this.actors = actors;
+        this.catalog = catalog;
         this.punishments = punishments;
         this.chatMessages = chatMessages;
         this.servers = servers;
@@ -80,8 +87,9 @@ public class PlayerChatListener implements Listener {
         Player player = event.getPlayer();
 
         try {
-            PlayerContext context = players.getPlayer(player.getUniqueId())
-                    .thenCombine(actors.getActorByPlayer(player.getUniqueId()), PlayerContext::new)
+            PlayerContext context = players.getPlayerByMojangId(player.getUniqueId())
+                    .thenCompose(profile -> actors.getActorByPlayer(profile.id())
+                            .thenApply(actor -> new PlayerContext(profile, actor)))
                     .get(CHAT_CHECK_TIMEOUT_SECONDS, TimeUnit.SECONDS);
 
             Optional<Punishment> activeMute = punishments.getActiveMute(context.actor().id())
@@ -111,6 +119,8 @@ public class PlayerChatListener implements Listener {
                 return;
             }
 
+            Component name = formattedName(context.player());
+            event.renderer(ChatRenderer.viewerUnaware((source, displayName, message) -> RankPresentation.chat(name, message)));
             recordChat(context, plainMessage, moderation);
         } catch (Exception exception) {
             logger.warn("Failed to verify chat eligibility for {}.", player.getName(), exception);
@@ -131,9 +141,19 @@ public class PlayerChatListener implements Listener {
             return;
         }
 
-        Component formatted = Component.text("[Staff] " + context.player().username() + ": ")
-                .append(event.message());
+        Component formatted = Component.text("[Staff] ")
+                .append(RankPresentation.chat(formattedName(context.player()), event.message()));
         staffBroadcaster.broadcast(formatted, "staff channel");
+    }
+
+    private Component formattedName(InferrisPlayer player) {
+        try {
+            return RankPresentation.name(player.username(), catalog.effectiveRanks(player)
+                    .get(CHAT_CHECK_TIMEOUT_SECONDS, TimeUnit.SECONDS));
+        } catch (Exception exception) {
+            logger.warn("Failed to resolve chat rank presentation for {}.", player.username(), exception);
+            return Component.text(player.username(), NamedTextColor.WHITE);
+        }
     }
 
     private void recordChat(

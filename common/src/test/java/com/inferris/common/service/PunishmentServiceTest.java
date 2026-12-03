@@ -4,7 +4,7 @@ import com.inferris.common.domain.punishment.Punishment;
 import com.inferris.common.rest.generated.api.PunishmentsApi;
 import com.inferris.common.rest.generated.dto.CreatePunishment201Response;
 import com.inferris.common.rest.generated.dto.CreatePunishmentRequest;
-import com.inferris.common.rest.generated.dto.ListPunishments200ResponseMeta;
+import com.inferris.common.rest.generated.dto.ListFriendships200ResponseMeta;
 import com.inferris.common.rest.generated.dto.ListPunishments200Response;
 import com.inferris.common.rest.generated.dto.RevokePunishmentRequest;
 import okhttp3.Request;
@@ -85,7 +85,7 @@ class PunishmentServiceTest {
             listCalls.incrementAndGet();
             return new CompletedCall<>(new ListPunishments200Response()
                     .data(List.of())
-                    .meta(new ListPunishments200ResponseMeta().count(0)));
+                    .meta(new ListFriendships200ResponseMeta().count(0)));
         }
 
         @Override

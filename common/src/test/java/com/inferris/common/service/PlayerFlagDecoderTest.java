@@ -13,9 +13,9 @@ class PlayerFlagDecoderTest {
     @Test
     void decodesEnabledActiveFlagKeys() {
         List<PlayerFlagDefinition> definitions = List.of(
-                new PlayerFlagDefinition("STAFF", 0, "1", "Staff", null, true),
-                new PlayerFlagDefinition("BETA", 2, "4", "Beta", null, true),
-                new PlayerFlagDefinition("INACTIVE", 3, "8", "Inactive", null, false)
+                new PlayerFlagDefinition("STAFF", 0, "1", "Staff", null, true, "assigned"),
+                new PlayerFlagDefinition("BETA", 2, "4", "Beta", null, true, "assigned"),
+                new PlayerFlagDefinition("INACTIVE", 3, "8", "Inactive", null, false, "assigned")
         );
 
         assertEquals(Set.of("STAFF", "BETA"), PlayerFlagDecoder.enabledFlagKeys("13", definitions));
@@ -24,7 +24,7 @@ class PlayerFlagDecoderTest {
     @Test
     void blankBitmaskHasNoFlags() {
         List<PlayerFlagDefinition> definitions = List.of(
-                new PlayerFlagDefinition("STAFF", 0, "1", "Staff", null, true)
+                new PlayerFlagDefinition("STAFF", 0, "1", "Staff", null, true, "assigned")
         );
 
         assertEquals(Set.of(), PlayerFlagDecoder.enabledFlagKeys("", definitions));
@@ -33,7 +33,7 @@ class PlayerFlagDecoderTest {
     @Test
     void malformedBitmaskHasNoFlags() {
         List<PlayerFlagDefinition> definitions = List.of(
-                new PlayerFlagDefinition("STAFF", 0, "1", "Staff", null, true)
+                new PlayerFlagDefinition("STAFF", 0, "1", "Staff", null, true, "assigned")
         );
 
         assertEquals(Set.of(), PlayerFlagDecoder.enabledFlagKeys("nope", definitions));

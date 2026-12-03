@@ -22,6 +22,7 @@ dependencies {
     implementation("com.google.inject:guice:7.0.0")
     implementation("com.github.ben-manes.caffeine:caffeine:3.2.4")
 
+    testImplementation("io.papermc.paper:paper-api:26.1.2.build.+")
     testImplementation(platform("org.junit:junit-bom:5.10.0"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

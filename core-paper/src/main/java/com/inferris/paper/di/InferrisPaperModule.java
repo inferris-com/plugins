@@ -17,6 +17,7 @@ import com.inferris.common.service.InferrisServices;
 import com.inferris.common.service.InferrisPermissionService;
 import com.inferris.common.service.PermissionService;
 import com.inferris.common.service.PlayerService;
+import com.inferris.common.service.VanishService;
 import com.inferris.common.service.PunishmentService;
 import com.inferris.common.service.ReportService;
 import com.inferris.common.service.ServerAccessEvaluator;
@@ -89,6 +90,7 @@ public class InferrisPaperModule extends AbstractModule {
         bind(CatalogService.class).toInstance(services.catalog());
         bind(PermissionService.class).toInstance(services.permissions());
         bind(PlayerService.class).toInstance(services.players());
+        bind(VanishService.class).toInstance(new VanishService(services.players(), staffAuthorization));
         bind(ServerService.class).toInstance(services.servers());
         bind(PunishmentService.class).toInstance(services.punishments());
         bind(ChatMessageService.class).toInstance(services.chatMessages());

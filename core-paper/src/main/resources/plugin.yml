@@ -20,3 +20,10 @@ commands:
     usage: /staffchat <message>
     aliases:
       - sc
+  vanish:
+    description: Set or check your vanish state.
+    usage: /vanish <on|off|status>
+permissions:
+  inferris.vanish.see:
+    description: See vanished players.
+    default: false

@@ -122,7 +122,7 @@ class ServerServiceTest {
 
     private static ServerResponse server(String name, UUID id) {
         return new ServerResponse()
-                .id(id)
+                .id(id.toString())
                 .name(name)
                 .type("paper")
                 .environment("development")

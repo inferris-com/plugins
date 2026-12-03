@@ -31,6 +31,7 @@ public class ReportService {
         return ApiCallExecutor.list(api.listReports(
                         QueryParameters.integer(query, "limit"),
                         QueryParameters.integer(query, "offset"),
+                        QueryParameters.string(query, "include"),
                         QueryParameters.string(query, "reporterActorId"),
                         QueryParameters.string(query, "subjectActorId"),
                         QueryParameters.string(query, "assignedToActorId"),

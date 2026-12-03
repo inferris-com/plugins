@@ -25,6 +25,7 @@ public class ChatMessageService {
 
     public CompletableFuture<List<ChatMessage>> listMessages(Map<String, String> query) {
         return ApiCallExecutor.list(api.listChatMessages(
+                        QueryParameters.string(query, "include"),
                         QueryParameters.integer(query, "limit"),
                         QueryParameters.string(query, "cursor"),
                         QueryParameters.string(query, "beforeMs"),

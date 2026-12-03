@@ -35,6 +35,10 @@ import java.util.UUID;
 public final class DomainMappers {
     private static final Gson GSON = new Gson();
 
+    private static UUID uuidOrNull(String value) {
+        return value == null ? null : UUID.fromString(value);
+    }
+
     private DomainMappers() {
     }
 
@@ -169,7 +173,8 @@ public final class DomainMappers {
                 dto.getBitValue(),
                 dto.getLabel(),
                 dto.getDescription(),
-                dto.getIsActive()
+                dto.getIsActive(),
+                dto.getSource().getValue()
         );
     }
 
@@ -205,9 +210,30 @@ public final class DomainMappers {
         );
     }
 
+    public static Punishment punishment(PunishmentListItemResponse dto) {
+        return new Punishment(
+                dto.getId(),
+                dto.getSubjectActorId(),
+                dto.getIssuerActorId(),
+                dto.getServerOriginId(),
+                dto.getType().getValue(),
+                dto.getReason(),
+                dto.getIsSilent(),
+                dto.getIsActive(),
+                dto.getEndsAtMs(),
+                dto.getNote(),
+                dto.getLiftedCause() == null ? null : dto.getLiftedCause().getValue(),
+                dto.getLiftedAtMs(),
+                dto.getLiftedByActorId(),
+                dto.getLiftNote(),
+                dto.getCreatedAtMs(),
+                dto.getUpdatedAtMs()
+        );
+    }
+
     public static InferrisServer server(ServerResponse dto) {
         return new InferrisServer(
-                dto.getId(),
+                UUID.fromString(dto.getId()),
                 dto.getName(),
                 dto.getType(),
                 dto.getEnvironment(),
@@ -219,9 +245,9 @@ public final class DomainMappers {
 
     public static ServerAccessPolicy access(AccessResponse dto) {
         return new ServerAccessPolicy(
-                dto.getId(),
+                UUID.fromString(dto.getId()),
                 dto.getMode(),
-                dto.getRequiredPermissionId(),
+                uuidOrNull(dto.getRequiredPermissionId()),
                 dto.getRequiredRankKey(),
                 dto.getNote(),
                 dto.getCreatedAtMs(),
@@ -231,12 +257,12 @@ public final class DomainMappers {
 
     public static ServerLockdown lockdown(LockdownResponse dto) {
         return new ServerLockdown(
-                dto.getId(),
+                UUID.fromString(dto.getId()),
                 dto.getScope(),
-                dto.getServerId(),
+                uuidOrNull(dto.getServerId()),
                 dto.getRequiredRankKey(),
                 dto.getReason(),
-                dto.getIssuedByActorId(),
+                uuidOrNull(dto.getIssuedByActorId()),
                 dto.getIsActive(),
                 dto.getStartedAtMs(),
                 dto.getEndsAtMs()
@@ -244,6 +270,28 @@ public final class DomainMappers {
     }
 
     public static Report report(ReportResponse dto) {
+        return new Report(
+                dto.getId(),
+                dto.getReporterActorId(),
+                dto.getSubjectActorId(),
+                dto.getSelectedReason(),
+                dto.getReasonDescription(),
+                dto.getStatus().getValue(),
+                dto.getSeverity().getValue(),
+                dto.getResolution() == null ? null : dto.getResolution().getValue(),
+                dto.getOriginServerId(),
+                dto.getAssignedToActorId(),
+                dto.getTriagedByActorId(),
+                dto.getTriagedAtMs(),
+                dto.getClosedByActorId(),
+                dto.getClosedAtMs(),
+                dto.getResolutionNote(),
+                dto.getCreatedAtMs(),
+                dto.getUpdatedAtMs()
+        );
+    }
+
+    public static Report report(ReportListItemResponse dto) {
         return new Report(
                 dto.getId(),
                 dto.getReporterActorId(),
@@ -279,6 +327,25 @@ public final class DomainMappers {
     }
 
     public static ChatMessage chatMessage(ChatMessageResponse dto) {
+        return new ChatMessage(
+                dto.getId(),
+                dto.getProducerMessageId(),
+                dto.getIngestStreamId(),
+                dto.getActorId(),
+                dto.getPlayerId(),
+                dto.getOriginServerId(),
+                dto.getChannelKey(),
+                dto.getMessage(),
+                dto.getVerdict().getValue(),
+                dto.getModerationReason(),
+                mapObject(dto.getModerationMetadata()),
+                dto.getIsFlagged(),
+                dto.getOccurredAtMs(),
+                dto.getPersistenceState().getValue()
+        );
+    }
+
+    public static ChatMessage chatMessage(ChatMessageListItemResponse dto) {
         return new ChatMessage(
                 dto.getId(),
                 dto.getProducerMessageId(),

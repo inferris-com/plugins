@@ -35,6 +35,7 @@ public class PunishmentService {
         return ApiCallExecutor.list(api.listPunishments(
                         QueryParameters.integer(query, "limit"),
                         QueryParameters.integer(query, "offset"),
+                        QueryParameters.string(query, "include"),
                         QueryParameters.string(query, "subjectActorId"),
                         QueryParameters.string(query, "subjectPlayerId"),
                         QueryParameters.string(query, "issuerActorId"),

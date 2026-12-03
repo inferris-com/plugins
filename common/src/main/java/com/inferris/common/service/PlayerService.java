@@ -3,6 +3,8 @@ package com.inferris.common.service;
 import com.github.benmanes.caffeine.cache.AsyncCache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.inferris.common.domain.player.InferrisPlayer;
+import com.inferris.common.domain.player.VanishedPlayer;
+import com.inferris.common.rest.generated.dto.ListVanishedPlayers200Response;
 import com.inferris.common.domain.player.PlayerBadgeAssignment;
 import com.inferris.common.domain.player.PlayerFlagDefinition;
 import com.inferris.common.domain.player.PlayerProfile;
@@ -58,6 +60,18 @@ public class PlayerService {
         return flagDefinitions.get(includeInactive, (_key, _executor) ->
                 ApiCallExecutor.list(api.listPlayerFlagDefinitions(Boolean.toString(includeInactive)), ListPlayerFlagDefinitions200Response::getData)
                         .thenApply(rows -> rows.stream().map(DomainMappers::playerFlagDefinition).toList()));
+    }
+
+    public CompletableFuture<List<VanishedPlayer>> listVanishedPlayers() {
+        return ApiCallExecutor.list(api.listVanishedPlayers(), ListVanishedPlayers200Response::getData)
+                .thenApply(rows -> rows.stream().map(row -> new VanishedPlayer(
+                        row.getId(), row.getMojangId(), row.getActorId(), row.getUsername(), row.getVanishedAtMs()
+                )).toList());
+    }
+
+    public CompletableFuture<Void> setVanished(UUID playerId, boolean vanished) {
+        return ApiCallExecutor.empty(vanished ? api.vanishPlayer(playerId.toString()) : api.unvanishPlayer(playerId.toString()))
+                .thenRun(() -> invalidate(playerId));
     }
 
     public CompletableFuture<InferrisPlayer> getPlayer(UUID playerId) {

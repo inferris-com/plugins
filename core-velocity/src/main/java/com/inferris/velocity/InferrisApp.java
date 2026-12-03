@@ -6,6 +6,8 @@ import com.google.inject.Injector;
 import com.inferris.common.service.CacheBootstrapper;
 import com.inferris.common.service.ServerService;
 import com.inferris.velocity.command.ChannelCommand;
+import com.inferris.velocity.command.VanishCommand;
+import com.inferris.velocity.runtime.VelocityVanishRuntime;
 import com.inferris.velocity.command.ModerationCommand;
 import com.inferris.velocity.command.PermissionsCommand;
 import com.inferris.velocity.command.PermissionTestCommand;
@@ -72,6 +74,7 @@ public class InferrisApp {
         logBootContext();
         registerListeners();
         registerCommands();
+        injector.getInstance(VelocityVanishRuntime.class).start();
         injector.getInstance(VelocityPunishmentRuntime.class).start();
         injector.getInstance(VelocityReportRuntime.class).start();
         injector.getInstance(VelocityPlayerSessions.class).startHeartbeat();
@@ -83,12 +86,14 @@ public class InferrisApp {
 
     @Subscribe
     public void onProxyShutdown(ProxyShutdownEvent event) {
+        injector.getInstance(VelocityVanishRuntime.class).close();
         injector.getInstance(VelocityPunishmentRuntime.class).close();
         injector.getInstance(VelocityReportRuntime.class).close();
         injector.getInstance(VelocityPlayerSessions.class).close();
     }
 
     private void registerListeners() {
+        server.getEventManager().register(this, injector.getInstance(VelocityVanishRuntime.class));
         server.getEventManager().register(this, injector.getInstance(PlayerJoinListener.class));
         server.getEventManager().register(this, injector.getInstance(PunishmentEnforcementListener.class));
         server.getEventManager().register(this, injector.getInstance(com.inferris.velocity.listener.ServerAccessListener.class));
@@ -97,6 +102,10 @@ public class InferrisApp {
     }
 
     private void registerCommands() {
+        for (String name : List.of("vanish", "unvanish")) {
+            server.getCommandManager().register(server.getCommandManager().metaBuilder(name).plugin(this).build(),
+                    injector.getInstance(VanishCommand.class));
+        }
         CommandMeta permissionMeta = server.getCommandManager()
                 .metaBuilder("inferrisperm")
                 .aliases("iperm")

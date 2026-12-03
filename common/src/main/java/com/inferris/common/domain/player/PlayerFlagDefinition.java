@@ -6,6 +6,7 @@ public record PlayerFlagDefinition(
         String bitValue,
         String label,
         String description,
-        boolean isActive
+        boolean isActive,
+        String source
 ) {
 }

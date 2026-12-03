@@ -66,6 +66,6 @@ class StaffAuthorizationServiceTest {
     }
 
     private static PlayerFlagDefinition flag(String key, int bitPosition) {
-        return new PlayerFlagDefinition(key, bitPosition, "1", key, null, true);
+        return new PlayerFlagDefinition(key, bitPosition, "1", key, null, true, "assigned");
     }
 }

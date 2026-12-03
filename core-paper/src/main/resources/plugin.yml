@@ -20,3 +20,13 @@ commands:
     usage: /staffchat <message>
     aliases:
       - sc
+  vanish:
+    description: Hide yourself from ordinary players.
+    usage: /vanish
+  unvanish:
+    description: Restore your visibility.
+    usage: /unvanish
+permissions:
+  inferris.vanish.see:
+    description: See vanished players.
+    default: false
